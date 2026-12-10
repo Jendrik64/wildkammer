@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildkammer</title>
+<meta name="description" content="Wildfleisch im Gefrierschrank verwalten: Pakete per QR-Etikett einlagern, finden und entnehmen.">
+<meta name="theme-color" content="#33402c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wildkammer">
+<style>
+/* VOICE everyday tool for a hunter, sturdy and calm
+   IDEA a printed thermal label on a vacuum pack inside a freezer drawer
+   PICTURE the stock itself: total kilos and one bar per game species, then the pack list as labels
+   COLOUR loden green band, white ground, blaze orange for scan and "eat soon"
+   TYPE Barlow Condensed (label lettering) + Barlow, bundled for offline use
+   LAYOUT band: figures and buttons left, species bars right; below one list column. Phone: stacked */
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121611);--ink:light-dark(#141a13,#eef0ea);--mut:light-dark(#566052,#a8b0a1);--pan:light-dark(#f2f3ee,#1b2119);--line:light-dark(#d8dbd1,#323a2e);--lod:#33402c;--lod2:#46553d;--on:#f3f5ee;--bl:#ff5a1f;--blk:#1d0a02;--lab:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.t,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05}
+.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--lod);color:var(--on);padding-top:max(clamp(20px,3.5vw,44px),calc(env(safe-area-inset-top,0px) + 12px))}
+.wrap{max-width:1180px;margin:0 auto}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+h1{font-size:clamp(34px,5vw,48px);margin:0}
+.sync{font-size:13px;opacity:.85;margin:4px 0 18px}
+.sync button{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;padding:0;cursor:pointer}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:20px}
+.big{font-size:clamp(40px,7vw,64px);white-space:nowrap}
+.figs small{display:block;font-size:14px;opacity:.85}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 17px/1 Barlow,sans-serif;border-radius:10px;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;background:var(--pan);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.scan{background:var(--bl);color:var(--blk);border:0;font-size:20px;min-height:60px;padding:0 26px}
+.scan:active{transform:translateY(1px)}
+.ghost{background:transparent;color:var(--on);border:1.5px solid color-mix(in srgb,var(--on) 55%,transparent)}
+.manual{display:flex;gap:8px;margin-top:14px;max-width:420px}
+.manual input{flex:1;background:var(--lod2);color:var(--on);border-color:transparent}
+.manual input::placeholder{color:color-mix(in srgb,var(--on) 70%,transparent)}
+.manual .btn{min-height:44px;background:var(--lod2);color:var(--on);border:0}
+.bars h2{font-size:22px;margin:4px 0 12px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bar i{display:block;height:18px;border-radius:3px;background:var(--on);opacity:.92}
+.bar b{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .w{background:color-mix(in srgb,var(--on) 14%,transparent);border-radius:3px}
+.note{font-size:14px;opacity:.85;margin-top:12px}
+.msg{margin-top:12px;font-size:15px;min-height:1.5em}
+.msg.err{color:#ffc2a8}
+.install{background:var(--bl);color:var(--blk);padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:15px}
+.install[hidden]{display:none}
+.install p{margin:0;flex:1 1 260px}
+.install button{font:600 15px Barlow,sans-serif;border:1.5px solid var(--blk);background:transparent;color:var(--blk);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+.tools input{flex:1 1 220px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:500 15px Barlow,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--lod);color:var(--on)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--lab);color:#141a13}
+.row .t{font-size:24px}
+.row .kg{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;white-space:nowrap;text-align:right}
+.row .s,.row .c{grid-column:1/-1;font-size:14px;color:#4f584b}
+.row.out{opacity:.6}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-family:Barlow,sans-serif;letter-spacing:0}
+.tag.old{background:var(--bl);color:var(--blk)}
+.tag.out{background:#d8dbd1;color:#141a13}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:24px;max-width:640px}
+.empty ol{margin:8px 0 0;padding-left:1.3em}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;border-top:1px solid var(--line);padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
+.howto h2{font-size:24px;margin:0 0 8px}
+.howto ol{margin:0;padding-left:1.3em}
+.howto li{margin:4px 0}
+.howto p{margin:0 0 10px}
+textarea{width:100%;min-height:100px;font-size:13px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,9,.6)}
+.dlg{padding:22px}
+.dlg h2{font-size:30px;margin:0 0 4px}
+.dlg .sub{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.grid .full{grid-column:1/-1}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.foot .scan{min-height:50px;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:500 14px Barlow,sans-serif;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:999px;padding:0 12px;min-height:34px;cursor:pointer}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}
+dt{color:var(--mut)}dd{margin:0;font-weight:500}
+.lab{display:block;width:100%;max-width:400px;aspect-ratio:5/3;border-radius:6px;border:1px solid #cfd2c8;background:#fff}
+.tpl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:start;margin-top:12px}
+.tpl img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
+.code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;margin:8px 0}
+#dScan{width:min(520px,100vw);max-height:100dvh;background:#0d100c;color:#f3f5ee}
+.cam{position:relative;aspect-ratio:3/4;max-height:70dvh;width:100%;background:#000;overflow:hidden;border-radius:16px 16px 0 0}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);outline:3px solid var(--bl)}
+.cam .frame.hit{outline-color:#9be27a}
+#dScan .dlg{padding:14px 18px 18px}
+#dScan .btn{background:#262c24;color:#f3f5ee;border-color:#3a4336}
+#scanMsg{margin:0;font-size:16px}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0004;max-width:calc(100vw - 24px);z-index:10}
+.toast[hidden]{display:none}
+.toast button{font:600 15px Barlow,sans-serif;background:var(--bl);color:var(--blk);border:0;border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.hide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.grid{grid-template-columns:minmax(0,1fr)}.acts .scan{flex:1 1 100%}.tpl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="install" id="inst" hidden><p id="instTxt"></p><button type="button" id="instGo" hidden>Installieren</button><button type="button" id="instNo">Später</button></div>
+<header class="top band"><div class="wrap head">
+  <div>
+    <h1>Wildkammer</h1>
+    <p class="sync" id="sync">Gespeichert auf diesem Gerät</p>
+    <div class="figs">
+      <div><span class="big" id="fKg">0,0 kg</span><small>im Gefrierschrank</small></div>
+      <div><span class="big" id="fN">0</span><small id="fNl">Pakete</small></div>
+    </div>
+    <div class="acts">
+      <button class="btn scan" type="button" id="scanBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="7.5" y="7.5" width="3.5" height="3.5"/><rect x="13" y="7.5" width="3.5" height="3.5"/><rect x="7.5" y="13" width="3.5" height="3.5"/><path d="M13 13h3.5v3.5"/></svg>Etikett scannen</button>
+      <input class="hide" type="file" id="cam" accept="image/*" capture="environment">
+      <button class="btn ghost" id="addBtn" type="button">+ Paket einlagern</button>
+    </div>
+    <form class="manual" id="manual">
+      <input id="manIn" placeholder="Nummer oder QR-Text eintippen" aria-label="Paketnummer oder Code" autocomplete="off">
+      <button class="btn" type="submit">Suchen</button>
+    </form>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+  <div class="bars">
+    <h2>Bestand nach Wildart</h2>
+    <div id="bars"></div>
+    <p class="note" id="oldest"></p>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Suchen: Keule, Revier, Fach …" aria-label="Suchen">
+    <div class="seg" role="group" aria-label="Status">
+      <button type="button" data-st="da" aria-pressed="true">Im Fach</button><button type="button" data-st="weg" aria-pressed="false">Entnommen</button><button type="button" data-st="" aria-pressed="false">Alle</button>
+    </div>
+    <select id="fArt" aria-label="Wildart"><option value="">Alle Wildarten</option></select>
+  </div>
+  <div class="list" id="list"></div>
+</div></main>
+
+<section class="band"><div class="wrap howto">
+  <div>
+    <h2>So klappt es mit dem Niimbot</h2>
+    <p><b>Etikett in der Niimbot-App gestalten.</b> Ins QR-Code-Element schreibst du die Angaben mit senkrechtem Strich getrennt, die Reihenfolge ist egal:</p>
+    <div class="code">Reh|Keule|Eichenhang|05.12.2026|1300 g</div>
+    <p>Drucken, aufkleben, hier „Etikett scannen“: Wildart, Teilstück, Revier, Erlegungsdatum und Gewicht stehen schon im Formular, du tippst nur noch „Speichern“. Gleiche Etiketten zählt die App einfach mehrfach.</p>
+    <p><b>Oder das Etikett hier erstellen:</b> Paket einlagern, dann „Teilen oder speichern“ und das Bild in der Niimbot-App als Bild-Element auf ein 50 × 30 mm Etikett legen.</p>
+    <h2 style="margin-top:22px">Leere Vorlage 50 × 30 mm</h2>
+    <div class="tpl"><img id="tplImg" alt="Leere Etikett-Vorlage 50 × 30 mm"><div><button class="btn" type="button" id="tplSave">Vorlage teilen oder speichern</button><p class="note" id="tplMsg" style="opacity:1"></p></div></div>
+  </div>
+  <div>
+    <h2>Sicherung</h2>
+    <p>Deine Daten liegen nur auf diesem Gerät. Sichere sie ab und zu, zum Beispiel in deine Cloud oder per Mail an dich selbst. Mit der Datei kannst du auch auf ein neues Handy umziehen.</p>
+    <div class="foot" style="margin-top:0"><button class="btn scan" type="button" id="bkSave">Sicherung speichern</button><label class="btn" for="bkFile">Sicherung laden</label><input class="hide" type="file" id="bkFile" accept=".json,application/json"></div>
+    <p class="note" id="bkMsg" style="opacity:1"></p>
+    <h2 style="margin-top:22px">Daten aus der Claude-Version</h2>
+    <p>In der Claude-Version unten „Daten sichern oder übertragen“ öffnen, „Sicherung kopieren“ tippen und den Text hier einfügen.</p>
+    <textarea id="imp" aria-label="Sicherung einfügen" placeholder="Sicherung hier einfügen …"></textarea>
+    <div class="foot"><button class="btn" type="button" id="doImp">Einspielen</button><span id="impMsg"></span></div>
+  </div>
+</div></section>
+
+<dialog id="dScan">
+  <div class="cam"><video id="vid" playsinline muted autoplay></video><div class="frame" id="frame"></div></div>
+  <div class="dlg">
+    <p id="scanMsg">Etikett in den Rahmen halten.</p>
+    <div class="foot"><button class="btn" type="button" id="torch" hidden>Licht an</button><label class="btn" for="cam">Foto statt Live</label><button class="btn" type="button" data-close>Abbrechen</button></div>
+  </div>
+</dialog>
+
+<dialog id="dForm"><form class="dlg" id="form" method="dialog">
+  <h2 id="fTitle">Paket einlagern</h2>
+  <p class="sub" id="fSub"></p>
+  <div class="grid">
+    <label>Wildart<select id="iArt"></select></label>
+    <label>Gewicht in g<input id="iG" type="number" inputmode="numeric" min="0" step="10" placeholder="1200"></label>
+    <label class="full">Teilstück<input id="iSt" list="stl" placeholder="Keule" required></label>
+    <div class="full chips" id="stChips"></div>
+    <label>Revier<input id="iR" list="rl" placeholder="z. B. Eichenhang"></label>
+    <label>Erlegt am<input id="iE" type="date"></label>
+    <label>Eingefroren am<input id="iD" type="date" required></label>
+    <label>Fach / Schublade<input id="iF" list="fl" placeholder="Fach 2"></label>
+    <label class="full">Notiz<input id="iN" placeholder="z. B. Bock, ohne Knochen"></label>
+  </div>
+  <datalist id="stl"></datalist><datalist id="fl"></datalist><datalist id="rl"></datalist>
+  <div class="foot"><button class="btn scan" type="submit">Speichern</button><button class="btn" type="button" data-close>Abbrechen</button></div>
+</form></dialog>
+
+<dialog id="dDet"><div class="dlg">
+  <h2 id="dT"></h2><p class="sub" id="dS"></p>
+  <dl id="dL"></dl>
+  <div class="foot" id="dA"></div>
+</div></dialog>
+
+<dialog id="dLab"><div class="dlg">
+  <h2>Etikett</h2>
+  <p class="sub">50 × 30 mm, druckfertig für den Niimbot B1.</p>
+  <img class="lab" id="lab" alt="Etikett-Vorschau">
+  <div class="foot"><button class="btn scan" type="button" id="lSave">Teilen oder speichern</button><button class="btn" type="button" id="lCp">QR-Text kopieren</button><button class="btn" type="button" data-close>Fertig</button></div>
+  <p class="note" id="lMsg" style="opacity:1"></p>
+  <div class="code" id="lTxt"></div>
+</div></dialog>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button type="button" id="tBtn">Rückgängig</button></div>
+<canvas id="cv" hidden></canvas>
+
+<script src="lib/jsQR.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ART=['Reh','Rotwild','Damwild','Schwarzwild','Muffelwild','Gamswild','Hase','Kaninchen','Fasan','Ente','Gans','Taube','Sonstiges'];
+const STK=['Keule','Rücken','Filet','Blatt','Hals','Bauch','Rippen','Haxe','Gulasch','Hack','Bratwurst','Leber','Herz','Ganz'];
+const SYN={wildschwein:'Schwarzwild',sau:'Schwarzwild',keiler:'Schwarzwild',bache:'Schwarzwild',frischling:'Schwarzwild',überläufer:'Schwarzwild',hirsch:'Rotwild',rothirsch:'Rotwild',damhirsch:'Damwild',rehbock:'Reh',ricke:'Reh',kitz:'Reh',rehwild:'Reh',mufflon:'Muffelwild',gams:'Gamswild',gämse:'Gamswild',feldhase:'Hase',stockente:'Ente',wildente:'Ente',wildgans:'Gans',ringeltaube:'Taube'};
+const LS='wildkammer.v1',LSB='wildkammer.backup',LSI='wildkammer.noinstall';
+let items=[],cur=null,act=null,filt={q:'',st:'da',art:''};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const pd=s=>{const[a,b,c]=String(s||'').split('-').map(Number);return new Date(a||2000,(b||1)-1,c||1)};
+const de=s=>s?pd(s).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'–';
+const mon=s=>{const a=pd(s),b=new Date();return Math.max(0,(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()-(b.getDate()<a.getDate()?1:0))};
+const lim=it=>/hack|wurst|leber|herz|niere/i.test(it.stueck||'')?4:it.art==='Schwarzwild'?6:9;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kg=g=>((+g||0)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';
+const wk=it=>'WK-'+String(it.nr).padStart(4,'0');
+const codeOf=it=>it.code||wk(it);
+const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',de(it.datum),it.revier||'',it.erlegt?de(it.erlegt):''].join('|').replace(/\|+$/,'');
+const age=m=>m===1?'1 Monat':m+' Monate';
+const ageD=m=>m<1?'diesem Monat':m===1?'1 Monat':m+' Monaten';
+const old=it=>it.status!=='weg'&&mon(it.datum)>=lim(it);
+const newKey=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pk=n=>n+(n===1?' Paket':' Pakete');
+const nextNr=()=>Math.max(0,...items.map(x=>+x.nr||0))+1;
+const isoOf=r=>{let y=+r[3];if(y<100)y+=2000;return y+'-'+pad(r[2])+'-'+pad(r[1])};
+
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function save(){if(!lsSet(LS,JSON.stringify(items)))flash('Speichern auf dem Gerät ging nicht. Ist der private Modus an?',1)}
+try{const s=JSON.parse(lsGet(LS)||'[]');if(Array.isArray(s))items=s.filter(x=>x&&x.k&&!x.demo)}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+function put(it){const i=items.findIndex(x=>x.k===it.k);if(i<0)items.push(it);else items[i]=it;save();render()}
+function remove(k){items=items.filter(x=>x.k!==k);save();render()}
+function flash(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'')}
+let tt=0;function toast(t,fn,label){$('#tMsg').textContent=t;act=fn;$('#tBtn').textContent=label||'Rückgängig';$('#tBtn').hidden=!fn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,fn&&label?15000:6000)}
+$('#tBtn').onclick=()=>{$('#toast').hidden=true;const f=act;act=null;if(f)f()};
+
+function syncLine(){
+  const b=lsGet(LSB),n=items.length;
+  if(!n)return $('#sync').textContent='Gespeichert auf diesem Gerät, funktioniert auch offline';
+  const d=b?Math.floor((Date.now()-+b)/864e5):null;
+  $('#sync').innerHTML='Gespeichert auf diesem Gerät · '+(d===null?'noch keine Sicherung':d<1?'heute gesichert':'zuletzt vor '+d+(d===1?' Tag':' Tagen')+' gesichert')+((d===null||d>30)?' · <button type="button" id="syncBk">jetzt sichern</button>':'');
+  const sb=$('#syncBk');if(sb)sb.onclick=backup;
+}
+
+function render(){
+  const inn=items.filter(x=>x.status!=='weg');
+  $('#fKg').textContent=kg(inn.reduce((s,x)=>s+(+x.gewicht||0),0));$('#fN').textContent=inn.length;$('#fNl').textContent=inn.length===1?'Paket':'Pakete';
+  const by={};inn.forEach(x=>by[x.art]=(by[x.art]||0)+(+x.gewicht||0));
+  const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...rows.map(r=>r[1]));
+  $('#bars').innerHTML=rows.length?rows.map(([a,w])=>`<div class="bar"><span>${esc(a)}</span><span class="w"><i style="width:${Math.max(2,w/mx*100)}%"></i></span><b>${kg(w)}</b></div>`).join(''):'<p class="note">Noch nichts im Fach.</p>';
+  const o=inn.slice().sort((a,b)=>String(a.datum).localeCompare(b.datum))[0];const nOld=inn.filter(old).length;
+  $('#oldest').textContent=o?`Ältestes Paket: ${o.art} ${o.stueck}, seit ${ageD(mon(o.datum))}.`+(nOld?` ${nOld} ${nOld===1?'Paket sollte':'Pakete sollten'} bald gegessen werden.`:''):'';
+  const arts=[...new Set(items.map(x=>x.art))].sort();
+  $('#fArt').innerHTML='<option value="">Alle Wildarten</option>'+arts.map(a=>`<option${a===filt.art?' selected':''}>${esc(a)}</option>`).join('');
+  const dl=(id,key)=>$(id).innerHTML=[...new Set(items.map(x=>x[key]).filter(Boolean))].sort().map(f=>`<option value="${esc(f)}">`).join('');
+  dl('#fl','fach');dl('#rl','revier');
+  syncLine();
+  if(!items.length){$('#list').innerHTML=`<div class="empty"><b>Noch keine Pakete erfasst.</b><ol><li>Etikett in der Niimbot-App drucken, mit dem QR-Text wie unten beschrieben.</li><li>„Etikett scannen“ tippen, prüfen, speichern.</li><li>Zum Entnehmen wieder scannen und „Entnehmen“ tippen.</li></ol></div>`;return}
+  const q=filt.q.toLowerCase();
+  const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>filt.st==='weg'?String(b.raus).localeCompare(a.raus):String(a.datum).localeCompare(b.datum));
+  $('#list').innerHTML=list.length?list.map(x=>{const m=mon(x.datum);return `<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${old(x)?'<span class="tag old">bald essen</span>':''}${x.status==='weg'?'<span class="tag out">entnommen</span>':''}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?'entnommen '+esc(de(x.raus)):'eingefroren '+esc(de(x.datum))+' · '+(m<1?'neu':age(m))}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`}).join(''):'<p class="note" style="opacity:1">Keine Pakete für diese Auswahl.</p>';
+}
+
+$('#list').onclick=e=>{const b=e.target.closest('.row');if(b){const it=items.find(x=>x.k===b.dataset.k);if(it)openDet(it)}};
+$('#q').oninput=e=>{filt.q=e.target.value;render()};
+$('#fArt').onchange=e=>{filt.art=e.target.value;render()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{filt.st=b.dataset.st;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+$('#iArt').innerHTML=ART.map(a=>`<option>${a}</option>`).join('');
+$('#stl').innerHTML=STK.map(s=>`<option value="${s}">`).join('');
+$('#stChips').innerHTML=STK.slice(0,10).map(s=>`<button type="button">${s}</button>`).join('');
+$('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON')$('#iSt').value=e.target.textContent};
+
+function openForm(it,sub){
+  cur=it;$('#fTitle').textContent=it.k?'Paket bearbeiten':'Paket einlagern';
+  $('#fSub').textContent=sub||(it.k?codeOf(it):'Bekommt die Nummer '+wk({nr:it.nr||nextNr()}));
+  if(it.art&&!ART.includes(it.art)&&![...$('#iArt').options].some(o=>o.value===it.art))$('#iArt').insertAdjacentHTML('beforeend',`<option>${esc(it.art)}</option>`);
+  $('#iArt').value=it.art||'Reh';$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iR').value=it.revier||'';$('#iE').value=it.erlegt||'';$('#iN').value=it.notiz||'';
+  $('#dForm').showModal();
+}
+$('#addBtn').onclick=()=>openForm({});
+$('#form').onsubmit=e=>{e.preventDefault();
+  const isNew=!cur.k;
+  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),fach:$('#iF').value.trim(),revier:$('#iR').value.trim(),erlegt:$('#iE').value,notiz:$('#iN').value.trim(),status:cur.status||'da'};
+  if(isNew&&items.some(x=>x.nr===it.nr))it.nr=nextNr();
+  $('#dForm').close();put(it);
+  if(isNew&&!it.code)openLab(it);else flash(`${it.art} ${it.stueck} gespeichert.`);
+};
+
+function openDet(it){
+  cur=it;const m=mon(it.datum);
+  const n=it.code?items.filter(x=>x.code===it.code&&x.status!=='weg').length:0;
+  $('#dT').textContent=`${it.art} · ${it.stueck}`;
+  $('#dS').textContent=(it.status==='weg'?'Entnommen am '+de(it.raus):old(it)?'Liegt seit '+ageD(m)+': bald essen':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
+  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],['Erlegt',it.erlegt?de(it.erlegt):'–'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],['Haltbar etwa',lim(it)+' Monate']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
+  $('#dDet').showModal();
+}
+const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,fach:it.fach,code:t||it.code,datum:today()});
+$('#dA').onclick=e=>{const btn=e.target.closest('button'),a=btn&&btn.dataset.a;if(!a)return;const it=cur;
+  if(a==='close')return $('#dDet').close();
+  if(a==='edit'){$('#dDet').close();return openForm(it)}
+  if(a==='lab'){$('#dDet').close();return openLab(it)}
+  if(a==='more'){$('#dDet').close();return openForm(copyOf(it),'Weiteres Paket mit demselben Etikett')}
+  if(a==='del'){if(btn.dataset.sure){$('#dDet').close();remove(it.k);return toast(`${it.art} ${it.stueck} gelöscht.`,()=>put(it))}btn.dataset.sure=1;btn.textContent='Wirklich löschen?';return}
+  const prev={...it};$('#dDet').close();put({...it,status:a==='out'?'weg':'da',raus:a==='out'?today():''});
+  toast(a==='out'?`${it.art} ${it.stueck} entnommen.`:`${it.art} ${it.stueck} wieder im Fach.`,()=>put(prev));
+};
+
+const LC=document.createElement('canvas');
+function drawLabel(it){
+  const W=400,H=240,x=LC.getContext('2d');LC.width=W;LC.height=H;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';x.strokeStyle='#000';
+  const F=(w,z)=>`${w} ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;
+  const fit=(t,w,z,wt,X,Y,al)=>{t=String(t||'');x.font=F(wt,z);while(z>12&&x.measureText(t).width>w){z--;x.font=F(wt,z)}x.textAlign=al||'left';x.fillText(t,X,Y);x.textAlign='left'};
+  const L=14,CW=214,VX=L+70,VW=CW-70,QX=244,QY=14,QS=142;
+  const ln=(x1,y,x2,w)=>x.fillRect(x1,y,x2-x1,w||1.5);
+  if(it){fit(it.art,CW,54,700,L,54);fit(it.stueck,CW,40,600,L,98)}
+  else{x.font=F(600,16);x.fillText('Wildart',L,22);x.fillText('Teilstück',L,76);ln(L,58,L+CW)}
+  ln(L,112,L+CW,2.5);
+  [['Revier',it&&it.revier],['Erlegt',it&&it.erlegt&&de(it.erlegt)],['Eingefr.',it&&it.datum&&de(it.datum)]].forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
+  if(it){
+    try{const q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(payload(it))));q.make();const n=q.getModuleCount(),cs=Math.floor(QS/n),o=Math.round((QS-n*cs)/2);
+      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(QX+o+k*cs,QY+o+r*cs,cs,cs)}catch(e){}
+    fit(wk(it),QS,24,700,QX+QS/2,186,'center');
+    if(it.gewicht)fit(it.gewicht+' g',QS,30,700,QX+QS/2,222,'center');
+  }else{
+    x.setLineDash([6,5]);x.lineWidth=2;x.strokeRect(QX+1,QY+1,QS-2,QS-2);x.setLineDash([]);
+    x.font=F(600,18);x.textAlign='center';x.fillText('QR-Code',QX+QS/2,QY+QS/2+6);x.textAlign='left';
+    x.fillText('Gewicht',QX,218);ln(QX+56,222,QX+QS);
+  }
+  return LC;
+}
+const fontReady=()=>Promise.race([Promise.all([document.fonts.load('700 40px "Barlow Condensed"'),document.fonts.load('600 40px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});
+const safe=t=>String(t||'').replace(/[^A-Za-z0-9ÄÖÜäöüß-]+/g,'_');
+async function shareOrSave(blob,name,type){
+  const file=new File([blob],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return 'geteilt'}catch(e){if(e.name==='AbortError')return 'abgebrochen'}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);return 'gespeichert';
+}
+async function saveCanvas(name,el){const blob=await new Promise(r=>LC.toBlob(r,'image/png'));const r=await shareOrSave(blob,name,'image/png');el.textContent=r==='abgebrochen'?'':r==='geteilt'?'Geteilt.':'Gespeichert als '+name}
+async function openLab(it){cur=it;await fontReady();$('#lTxt').textContent=payload(it);$('#lab').src=drawLabel(it).toDataURL('image/png');$('#lMsg').textContent='';$('#lCp').textContent='QR-Text kopieren';$('#dLab').showModal()}
+$('#lSave').onclick=()=>{drawLabel(cur);saveCanvas(`Etikett_${wk(cur)}_${safe(cur.art)}_${safe(cur.stueck)}.png`,$('#lMsg'))};
+$('#tplSave').onclick=()=>{drawLabel(null);saveCanvas('Wildkammer_Vorlage_50x30.png',$('#tplMsg'))};
+fontReady().then(()=>{$('#tplImg').src=drawLabel(null).toDataURL('image/png')});
+$('#lCp').onclick=async e=>{try{await navigator.clipboard.writeText($('#lTxt').textContent);e.target.textContent='Kopiert'}catch(err){e.target.textContent='Text unten markieren und kopieren'}};
+
+async function backup(){
+  const blob=new Blob([JSON.stringify({app:'wildkammer',version:1,saved:new Date().toISOString(),items},null,1)],{type:'application/json'});
+  const r=await shareOrSave(blob,'Wildkammer-Sicherung-'+today()+'.json','application/json');
+  if(r!=='abgebrochen'){lsSet(LSB,String(Date.now()));syncLine();$('#bkMsg').textContent=pk(items.length)+' '+r+'.'}
+}
+$('#bkSave').onclick=backup;
+function importArr(arr){if(arr&&!Array.isArray(arr)&&Array.isArray(arr.items))arr=arr.items;if(!Array.isArray(arr))throw 0;let n=0;
+  for(const x of arr){if(x&&x.k&&x.art&&!x.demo){const i=items.findIndex(y=>y.k===String(x.k));const it={...x,k:String(x.k)};if(i<0)items.push(it);else items[i]=it;n++}}
+  save();render();return n}
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=importArr(JSON.parse(await f.text()));$('#bkMsg').textContent=pk(n)+' geladen.'}catch(err){$('#bkMsg').textContent='Diese Datei ist keine Wildkammer-Sicherung.'}};
+$('#doImp').onclick=()=>{try{const n=importArr(JSON.parse($('#imp').value));$('#impMsg').textContent=pk(n)+' eingespielt.';$('#imp').value=''}catch(e){$('#impMsg').textContent='Das ist keine gültige Sicherung.'}};
+
+function parseFree(t){
+  const o={},rest=[],dates=[];
+  t.split(/[|;\n\r]+|,(?!\d)/).map(v=>v.trim()).filter(Boolean).forEach(v=>{
+    const lc=v.toLowerCase().replace(/^(wildart|teilstück|stück|revier|erlegt( am)?|gewicht|datum)\s*:\s*/,'');const val=v.replace(/^[^:]{2,14}:\s*/,'');
+    const d=val.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);if(d){dates.push(isoOf(d));return}
+    const g=val.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g)$/i);if(g){const n=parseFloat(g[1].replace(',','.'));o.gewicht=Math.round(g[2].toLowerCase()==='kg'?n*1000:n);return}
+    const a=ART.find(x=>x.toLowerCase()===lc)||SYN[lc];if(a&&!o.art){o.art=a;return}
+    const st=STK.find(x=>x.toLowerCase()===lc);if(st&&!o.stueck){o.stueck=st;return}
+    rest.push(val)});
+  if(!o.stueck&&rest.length>1)o.stueck=rest.shift();
+  if(rest.length)o.revier=rest.shift();
+  if(rest.length)o.notiz=rest.join(', ');
+  if(dates[0])o.erlegt=dates[0];
+  o.datum=today();return o;
+}
+function handle(raw){
+  const t=String(raw||'').trim();if(!t)return;flash('');
+  const same=items.filter(x=>x.code===t);
+  if(same.length){const inn=same.filter(x=>x.status!=='weg').sort((a,b)=>String(a.datum).localeCompare(b.datum));
+    if(inn.length)return openDet(inn[0]);
+    return openForm(copyOf(same[same.length-1],t),'Dieses Etikett war schon entnommen. Neues Paket damit einlagern?')}
+  const m=t.match(/^WK-?(\d{1,6})/i)||t.match(/^(\d{1,6})$/);
+  let it=items.find(x=>codeOf(x)===t);
+  if(!it&&m)it=items.find(x=>!x.code&&+x.nr===+m[1]);
+  if(it)return openDet(it);
+  const p=t.split('|');
+  if(/^WK-?\d/i.test(p[0])&&p.length>=3){const dd=v=>{const r=(v||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return r?isoOf(r):''};
+    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),revier:p[5]||'',erlegt:dd(p[6])},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
+  if(/^\d{1,6}$/.test(t))return flash('Kein Paket mit der Nummer '+t+' gefunden.',1);
+  const f=parseFree(t);f.code=t;
+  openForm(f,f.art&&f.stueck?'Etikett erkannt. Kurz prüfen und speichern.':'Etikett gelesen, aber nicht alles erkannt. Bitte ergänzen und speichern.');
+}
+$('#manual').onsubmit=e=>{e.preventDefault();handle($('#manIn').value);$('#manIn').value=''};
+
+/* Scanner: live camera with BarcodeDetector or jsQR, photo as fallback */
+const cv=$('#cv'),cx=cv.getContext('2d',{willReadFrequently:true}),vid=$('#vid');
+let stream=null,det=null,running=false,torchOn=false;
+try{if('BarcodeDetector' in window)BarcodeDetector.getSupportedFormats().then(f=>{if(f.includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}).catch(()=>{})}catch(e){}
+function stopScan(){running=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null;$('#torch').hidden=true;torchOn=false}
+$('#dScan').addEventListener('close',stopScan);
+function found(t){if(!running)return;running=false;$('#frame').classList.add('hit');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+  setTimeout(()=>{$('#dScan').close();$('#frame').classList.remove('hit');handle(t)},180)}
+async function tick(){
+  if(!running)return;
+  if(vid.readyState>=2&&vid.videoWidth){
+    try{
+      if(det){const r=await det.detect(vid);if(r.length&&r[0].rawValue)return found(r[0].rawValue)}
+      else{const vw=vid.videoWidth,vh=vid.videoHeight,side=Math.min(vw,vh)*.8,sx=(vw-side)/2,sy=(vh-side)/2,S=Math.min(640,Math.round(side));
+        cv.width=S;cv.height=S;cx.drawImage(vid,sx,sy,side,side,0,0,S,S);const r=jsQR(cx.getImageData(0,0,S,S).data,S,S,{inversionAttempts:'dontInvert'});if(r&&r.data)return found(r.data)}
+    }catch(e){}
+  }
+  setTimeout(tick,det?120:160);
+}
+async function startScan(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return $('#cam').click();
+  $('#scanMsg').textContent='Kamera startet …';$('#dScan').showModal();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
+    if(!$('#dScan').open)return stopScan();
+    vid.srcObject=stream;await vid.play();running=true;$('#scanMsg').textContent='Etikett in den Rahmen halten.';
+    const tr=stream.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};
+    if(caps.torch){$('#torch').hidden=false;$('#torch').textContent='Licht an'}
+    tick();
+  }catch(e){
+    $('#scanMsg').textContent=e&&e.name==='NotAllowedError'?'Kamera nicht erlaubt. In den Einstellungen des Browsers erlauben oder „Foto statt Live“ nutzen.':'Kamera ließ sich nicht starten. Nimm „Foto statt Live“.';
+  }
+}
+$('#scanBtn').onclick=startScan;
+$('#torch').onclick=async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]});$('#torch').textContent=torchOn?'Licht aus':'Licht an'}catch(e){$('#torch').hidden=true}};
+async function decodeFile(f){
+  const url=URL.createObjectURL(f);const img=new Image();
+  try{await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
+    for(const mx of [1200,800,1800,500]){const s=Math.min(1,mx/Math.max(img.naturalWidth,img.naturalHeight));const w=Math.round(img.naturalWidth*s),h=Math.round(img.naturalHeight*s);
+      cv.width=w;cv.height=h;cx.drawImage(img,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}
+    return null}finally{URL.revokeObjectURL(url)}
+}
+$('#cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if($('#dScan').open)$('#dScan').close();
+  flash('Etikett wird gelesen …');
+  try{const t=await decodeFile(f);if(t){flash('');handle(t)}else flash('Kein QR-Code erkannt. Näher ran, Etikett gerade und ohne Spiegelung fotografieren, oder Text eintippen.',1)}
+  catch(err){flash('Das Foto ließ sich nicht öffnen.',1)}
+};
+
+/* Install hint and offline */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let deferred=null;
+function showInst(t,canPrompt){if(standalone||lsGet(LSI))return;$('#instTxt').textContent=t;$('#instGo').hidden=!canPrompt;$('#inst').hidden=false}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showInst('Wildkammer als App installieren: eigenes Symbol, startet direkt, läuft offline.',true)});
+$('#instGo').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#inst').hidden=true};
+$('#instNo').onclick=()=>{lsSet(LSI,'1');$('#inst').hidden=true};
+if(/iPhone|iPad|iPod/.test(navigator.userAgent))showInst('Als App installieren: unten auf Teilen tippen, dann „Zum Home-Bildschirm“.',false);
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Neue Version der App ist da.',()=>location.reload(),'Neu laden')})});
+  }).catch(()=>{});
+}
+render();
+}
+</script>
+</body>
+</html>

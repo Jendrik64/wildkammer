@@ -1,0 +1,17 @@
+{
+  "name": "Wildkammer",
+  "short_name": "Wildkammer",
+  "description": "Wildfleisch im Gefrierschrank verwalten: Pakete per QR-Etikett einlagern, finden und entnehmen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#33402c",
+  "theme_color": "#33402c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
