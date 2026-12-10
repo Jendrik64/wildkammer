@@ -78,6 +78,7 @@ input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:va
 .tag.old{background:var(--bl);color:var(--blk)}
 .tag.out{background:#d8dbd1;color:#141a13}
 .tag.pr{background:#33402c;color:#f3f5ee}
+.grid .ck{display:flex}
 .tag.fr{border:1.5px solid #33402c;color:#33402c;padding:0 6px}
 .fld{display:grid;gap:4px;font-size:14px;font-weight:600}
 .ck{display:flex;gap:8px;align-items:center;font-weight:500;font-size:15px;min-height:40px;cursor:pointer}
@@ -211,7 +212,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <div class="full chips" id="stChips"></div>
     <label>Revier<input id="iR" list="rl" placeholder="z. B. Eichenhang"></label>
     <label id="wE">Erlegt am<input id="iE" type="date"></label>
-    <label id="wM" hidden>Bei −18 °C mindestens haltbar bis<input id="iM" type="date"><small id="mHint">Leer lassen: 1 Jahr ab Einfrieren</small></label>
+    <label id="wM" hidden><span id="mLbl">Bei −18 °C mindestens haltbar bis</span><input id="iM" type="date"><small id="mHint">Leer lassen: 1 Jahr ab Einfrieren</small></label>
     <div class="fld"><label for="iD" id="dLbl">Eingefroren am</label><input id="iD" type="date" required><label class="ck"><input type="checkbox" id="iFr"> Frisch, nicht eingefroren</label></div>
     <label>Fach / Schublade<input id="iF" list="fl" placeholder="Fach 2"></label>
     <label class="full">Notiz<input id="iN" placeholder="z. B. Bock, ohne Knochen"></label>
@@ -224,6 +225,19 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   <h2 id="dT"></h2><p class="sub" id="dS"></p>
   <dl id="dL"></dl>
   <div class="foot" id="dA"></div>
+</div></dialog>
+
+<dialog id="dSale"><div class="dlg">
+  <h2>Verkaufsetikett</h2>
+  <p class="sub" id="sSub"></p>
+  <div class="grid">
+    <label>Preis in €<input id="sP" inputmode="decimal" placeholder="12,50" autocomplete="off"></label>
+    <label class="ck" style="align-self:end"><input type="checkbox" id="sGp" checked> Grundpreis pro kg drucken</label>
+    <label class="full">Verkäufer und Adresse<textarea id="sV" rows="3" placeholder="Vorname Nachname&#10;Straße und Hausnummer&#10;PLZ Ort" style="min-height:88px;font-size:16px"></textarea><small>Wird auf diesem Gerät gemerkt, höchstens 4 Zeilen.</small></label>
+  </div>
+  <img class="lab" id="sImg" alt="Vorschau Verkaufsetikett" style="margin-top:14px">
+  <div class="foot"><button class="btn scan" type="button" id="sSave">Teilen oder speichern</button><button class="btn" type="button" id="sSold">Als verkauft ausbuchen</button><button class="btn" type="button" data-close>Fertig</button></div>
+  <p class="note" id="sMsg" style="opacity:1"></p>
 </div></dialog>
 
 <dialog id="dLab"><div class="dlg">
@@ -249,7 +263,7 @@ const PROC=['Steaks','Gulasch','Hack','Schinken','Bratwurst grob','Bratwurst fei
 const STK=[...FRESH,...PROC];
 const isProc=s=>PROC.some(p=>p.toLowerCase()===String(s||'').trim().toLowerCase())||/wurst|schinken|steak|gulasch|hack/i.test(String(s||''));
 const SYN={wildschwein:'Schwarzwild',sau:'Schwarzwild',keiler:'Schwarzwild',bache:'Schwarzwild',frischling:'Schwarzwild',überläufer:'Schwarzwild',hirsch:'Rotwild',rothirsch:'Rotwild',damhirsch:'Damwild',rehbock:'Reh',ricke:'Reh',kitz:'Reh',rehwild:'Reh',mufflon:'Muffelwild',gams:'Gamswild',gämse:'Gamswild',feldhase:'Hase',stockente:'Ente',wildente:'Ente',wildgans:'Gans',ringeltaube:'Taube'};
-const LS='wildkammer.v1',LSB='wildkammer.backup',LSI='wildkammer.noinstall';
+const LS='wildkammer.v1',LSB='wildkammer.backup',LSI='wildkammer.noinstall',LSS='wildkammer.seller';
 let items=[],cur=null,act=null,filt={q:'',st:'da',art:'',typ:''};
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -266,11 +280,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const kg=g=>((+g||0)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';
 const wk=it=>'WK-'+String(it.nr).padStart(4,'0');
 const codeOf=it=>it.code||wk(it);
-const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',it.frisch?'frisch':de(it.datum),it.revier||'',isProc(it.stueck)?(it.mhd?'MHD '+de(it.mhd):''):(it.erlegt?de(it.erlegt):'')].join('|').replace(/\|+$/,'');
+const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',it.frisch?'frisch':de(it.datum),it.revier||'',isProc(it.stueck)?'':(it.erlegt?de(it.erlegt):''),it.mhd?'MHD '+de(it.mhd):''].join('|').replace(/\|+$/,'');
 const age=m=>m===1?'1 Monat':m+' Monate';
 const ageD=m=>m<1?'diesem Monat':m===1?'1 Monat':m+' Monaten';
 const old=it=>it.status!=='weg'&&left(it)!==null&&left(it)<=30;
-const tags=it=>(isProc(it.stueck)?'<span class="tag pr">verarbeitet</span>':'')+(it.frisch?'<span class="tag fr">frisch</span>':'')+(it.status==='weg'?'<span class="tag out">entnommen</span>':left(it)!==null&&left(it)<0?'<span class="tag old">MHD überschritten</span>':old(it)?'<span class="tag old">bald essen</span>':'');
+const tags=it=>(isProc(it.stueck)?'<span class="tag pr">verarbeitet</span>':'')+(it.frisch?'<span class="tag fr">frisch</span>':'')+(it.status==='weg'?'<span class="tag out">'+(it.verkauft?'verkauft':'entnommen')+'</span>':left(it)!==null&&left(it)<0?'<span class="tag old">MHD überschritten</span>':old(it)?'<span class="tag old">bald essen</span>':'');
 const newKey=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pk=n=>n+(n===1?' Paket':' Pakete');
 const nextNr=()=>Math.max(0,...items.map(x=>+x.nr||0))+1;
@@ -313,7 +327,7 @@ function render(){
   const q=filt.q.toLowerCase();
   const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&(!filt.typ||(filt.typ==='proc')===isProc(x.stueck))&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>filt.st==='weg'?String(b.raus).localeCompare(a.raus):sortKey(a).localeCompare(sortKey(b)));
-  $('#list').innerHTML=list.length?list.map(x=>{const m=mon(x.datum);return `<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${tags(x)}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?'entnommen '+esc(de(x.raus)):(x.frisch?'frisch seit '+esc(de(x.datum)):'eingefroren '+esc(de(x.datum)))+(bis(x)?' · haltbar bis '+esc(de(bis(x))):'')}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`}).join(''):'<p class="note" style="opacity:1">Keine Pakete für diese Auswahl.</p>';
+  $('#list').innerHTML=list.length?list.map(x=>{const m=mon(x.datum);return `<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${tags(x)}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?(x.verkauft?'verkauft ':'entnommen ')+esc(de(x.raus))+(x.preis?' für '+esc(eur(x.preis)):''):(x.frisch?'frisch seit '+esc(de(x.datum)):'eingefroren '+esc(de(x.datum)))+(bis(x)?' · haltbar bis '+esc(de(bis(x))):'')}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`}).join(''):'<p class="note" style="opacity:1">Keine Pakete für diese Auswahl.</p>';
 }
 
 $('#list').onclick=e=>{const b=e.target.closest('.row');if(b){const it=items.find(x=>x.k===b.dataset.k);if(it)openDet(it)}};
@@ -329,7 +343,7 @@ $('#stl').innerHTML=STK.map(s=>`<option value="${s}">`).join('');
 $('#stChips').innerHTML=FRESH.map(s=>`<button type="button">${s}</button>`).join('')+'<span class="chl">Verarbeitet</span>'+PROC.map(s=>`<button type="button">${s}</button>`).join('');
 function togFr(){$('#dLbl').textContent=$('#iFr').checked?'Verpackt am':'Eingefroren am'}
 $('#iFr').addEventListener('change',()=>{togFr();togProc()});
-function togProc(){const p=isProc($('#iSt').value);$('#mHint').textContent=$('#iFr').checked?'Bei frischer Ware bitte immer ausfüllen':'Leer lassen: 1 Jahr ab Einfrieren';$('#wE').hidden=p;$('#wM').hidden=!p}
+function togProc(){const p=isProc($('#iSt').value);$('#mHint').textContent=$('#iFr').checked?'Bei frischer Ware bitte immer ausfüllen':'Leer lassen: 1 Jahr ab Einfrieren';const fr=$('#iFr').checked;$('#wE').hidden=p;$('#wM').hidden=!(p||fr);$('#mLbl').textContent=fr?'Mindestens haltbar bis':'Bei −18 °C mindestens haltbar bis'}
 $('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON'){$('#iSt').value=e.target.textContent;togProc()}};
 $('#iSt').addEventListener('input',togProc);
 
@@ -343,7 +357,7 @@ function openForm(it,sub){
 $('#addBtn').onclick=()=>openForm({});
 $('#form').onsubmit=e=>{e.preventDefault();
   const isNew=!cur.k;
-  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),frisch:$('#iFr').checked,fach:$('#iF').value.trim(),revier:$('#iR').value.trim(),erlegt:isProc($('#iSt').value)?'':$('#iE').value,mhd:isProc($('#iSt').value)?$('#iM').value:'',notiz:$('#iN').value.trim(),status:cur.status||'da'};
+  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),frisch:$('#iFr').checked,fach:$('#iF').value.trim(),revier:$('#iR').value.trim(),erlegt:isProc($('#iSt').value)?'':$('#iE').value,mhd:(isProc($('#iSt').value)||$('#iFr').checked)?$('#iM').value:'',notiz:$('#iN').value.trim(),status:cur.status||'da'};
   if(isNew&&items.some(x=>x.nr===it.nr))it.nr=nextNr();
   $('#dForm').close();put(it);
   if(isNew&&!it.code)openLab(it);else flash(`${it.art} ${it.stueck} gespeichert.`);
@@ -353,9 +367,9 @@ function openDet(it){
   cur=it;const m=mon(it.datum);
   const n=it.code?items.filter(x=>x.code===it.code&&x.status!=='weg').length:0;
   $('#dT').textContent=`${it.art} · ${it.stueck}`;
-  $('#dS').textContent=(it.status==='weg'?'Entnommen am '+de(it.raus):left(it)!==null&&left(it)<0?'MHD überschritten':old(it)?'Bald essen, '+leftTxt(left(it)):it.frisch?'Frisch, nicht eingefroren':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
-  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],it.frisch?['Frisch','verpackt am '+de(it.datum)]:['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),['Haltbar bis',bis(it)?de(bis(it))+(it.mhd?(it.frisch?' (MHD)':' (MHD bei −18 °C)'):' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it)):'kein MHD angegeben'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
-  $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
+  $('#dS').textContent=(it.status==='weg'?(it.verkauft?'Verkauft am ':'Entnommen am ')+de(it.raus):left(it)!==null&&left(it)<0?'MHD überschritten':old(it)?'Bald essen, '+leftTxt(left(it)):it.frisch?'Frisch, nicht eingefroren':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
+  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],it.frisch?['Frisch','verpackt am '+de(it.datum)]:['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),['Haltbar bis',bis(it)?de(bis(it))+(it.mhd?(it.frisch?' (MHD)':' (MHD bei −18 °C)'):' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it)):'kein MHD angegeben'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],...(it.verkauft?[['Verkauft',de(it.raus)+(it.preis?' für '+eur(it.preis):'')]]:[])].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+(it.status!=='weg'?'<button class="btn" data-a="sale" type="button">Verkaufsetikett</button>':'')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
   $('#dDet').showModal();
 }
 const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,mhd:it.mhd,frisch:it.frisch,fach:it.fach,code:t||it.code,datum:today()});
@@ -363,6 +377,7 @@ $('#dA').onclick=e=>{const btn=e.target.closest('button'),a=btn&&btn.dataset.a;i
   if(a==='close')return $('#dDet').close();
   if(a==='edit'){$('#dDet').close();return openForm(it)}
   if(a==='lab'){$('#dDet').close();return openLab(it)}
+  if(a==='sale'){$('#dDet').close();return openSale(it)}
   if(a==='more'){$('#dDet').close();return openForm(copyOf(it),'Weiteres Paket mit demselben Etikett')}
   if(a==='del'){if(btn.dataset.sure){$('#dDet').close();remove(it.k);return toast(`${it.art} ${it.stueck} gelöscht.`,()=>put(it))}btn.dataset.sure=1;btn.textContent='Wirklich löschen?';return}
   const prev={...it};$('#dDet').close();put({...it,status:a==='out'?'weg':'da',raus:a==='out'?today():''});
@@ -380,11 +395,11 @@ function drawLabel(it,procBlank){
   if(it){fit(it.art,CW,54,700,L,54);fit(it.stueck,CW,40,600,L,98)}
   else{x.font=F(600,16);x.fillText('Wildart',L,22);x.fillText('Teilstück',L,76);ln(L,58,L+CW)}
   ln(L,112,L+CW,2.5);
-  [['Revier',it&&it.revier],(it?isProc(it.stueck):procBlank)?['MHD',it&&(bis(it)?de(bis(it)):'')]:['Erlegt',it&&it.erlegt&&de(it.erlegt)],it&&it.frisch?['Frisch',de(it.datum)]:['Eingefr.',it&&it.datum&&de(it.datum)]].forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
+  (()=>{const pr=it?isProc(it.stueck):procBlank,mh=['MHD',it&&(bis(it)?de(bis(it)):'')],er=['Erlegt',it&&it.erlegt&&de(it.erlegt)];return [['Revier',it&&it.revier],pr?mh:er,it&&it.frisch?(pr?['Frisch',de(it.datum)]:mh):['Eingefr.',it&&it.datum&&de(it.datum)]]})().forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
   if(it){
     try{const q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(payload(it))));q.make();const n=q.getModuleCount(),cs=Math.floor(QS/n),o=Math.round((QS-n*cs)/2);
       for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(QX+o+k*cs,QY+o+r*cs,cs,cs)}catch(e){}
-    fit(wk(it),QS,24,700,QX+QS/2,186,'center');
+    fit(wk(it)+(it.frisch&&!isProc(it.stueck)?' · frisch':''),QS,24,700,QX+QS/2,186,'center');
     if(it.gewicht)fit(it.gewicht+' g',QS,30,700,QX+QS/2,222,'center');
   }else{
     x.setLineDash([6,5]);x.lineWidth=2;x.strokeRect(QX+1,QY+1,QS-2,QS-2);x.setLineDash([]);
@@ -408,13 +423,40 @@ $('#tplSave2').onclick=()=>{drawLabel(null,true);saveCanvas('Wildkammer_Vorlage_
 fontReady().then(()=>{$('#tplImg').src=drawLabel(null).toDataURL('image/png');$('#tplImg2').src=drawLabel(null,true).toDataURL('image/png')});
 $('#lCp').onclick=async e=>{try{await navigator.clipboard.writeText($('#lTxt').textContent);e.target.textContent='Kopiert'}catch(err){e.target.textContent='Text unten markieren und kopieren'}};
 
+const eur=n=>(+n).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const num=v=>{const n=parseFloat(String(v||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
+function drawSale(it,price,gp,seller){
+  const W=400,H=240,x=LC.getContext('2d');LC.width=W;LC.height=H;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';
+  const F=(w,z)=>`${w} ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;
+  const fit=(t,w,z,wt,X,Y)=>{t=String(t||'');x.font=F(wt,z);while(z>12&&x.measureText(t).width>w){z--;x.font=F(wt,z)}x.fillText(t,X,Y)};
+  const L=14,CW=372;
+  fit(`${it.art} · ${it.stueck}`,CW,24,600,L,32);
+  fit(price?eur(price):'Preis',CW,price?78:40,700,L,price?106:96);
+  const g=+it.gewicht||0;
+  fit((g?g+' g':'')+(g&&price&&gp?' · '+eur(price/g*1000)+' / kg':''),CW,24,600,L,138);
+  x.fillRect(L,152,CW,2.5);
+  const ls=String(seller||'').split('\n').map(v=>v.trim()).filter(Boolean).slice(0,4);
+  if(!ls.length){fit('Verkäufer und Adresse',CW,20,600,L,186);return LC}
+  const lh=Math.min(26,76/ls.length);
+  ls.forEach((t,i)=>fit(t,CW,i?Math.round(lh-3):Math.round(lh),i?600:700,L,152+lh*(i+1)+2));
+  return LC;
+}
+function redrawSale(){$('#sImg').src=drawSale(cur,num($('#sP').value),$('#sGp').checked,$('#sV').value).toDataURL('image/png')}
+async function openSale(it){cur=it;await fontReady();$('#sSub').textContent=`${it.art} · ${it.stueck}${it.gewicht?' · '+it.gewicht+' g':''} · ${codeOf(it)}`;
+  $('#sP').value=it.preis?String(it.preis).replace('.',','):'';$('#sV').value=lsGet(LSS)||'';$('#sMsg').textContent='';redrawSale();$('#dSale').showModal()}
+$('#sP').addEventListener('input',redrawSale);$('#sGp').addEventListener('change',redrawSale);
+$('#sV').addEventListener('input',()=>{lsSet(LSS,$('#sV').value);redrawSale()});
+$('#sSave').onclick=()=>{redrawSale();drawSale(cur,num($('#sP').value),$('#sGp').checked,$('#sV').value);saveCanvas(`Verkauf_${safe(cur.art)}_${safe(cur.stueck)}.png`,$('#sMsg'))};
+$('#sSold').onclick=()=>{const it=cur,prev={...it},pr=num($('#sP').value);$('#dSale').close();put({...it,status:'weg',raus:today(),verkauft:true,preis:pr||it.preis||0});toast(`${it.art} ${it.stueck} als verkauft ausgebucht.`,()=>put(prev))};
+
 async function backup(){
-  const blob=new Blob([JSON.stringify({app:'wildkammer',version:1,saved:new Date().toISOString(),items},null,1)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'wildkammer',version:1,saved:new Date().toISOString(),seller:lsGet(LSS)||'',items},null,1)],{type:'application/json'});
   const r=await shareOrSave(blob,'Wildkammer-Sicherung-'+today()+'.json','application/json');
   if(r!=='abgebrochen'){lsSet(LSB,String(Date.now()));syncLine();$('#bkMsg').textContent=pk(items.length)+' '+r+'.'}
 }
 $('#bkSave').onclick=backup;
-function importArr(arr){if(arr&&!Array.isArray(arr)&&Array.isArray(arr.items))arr=arr.items;if(!Array.isArray(arr))throw 0;let n=0;
+function importArr(arr){if(arr&&arr.seller&&!lsGet(LSS))lsSet(LSS,String(arr.seller));if(arr&&!Array.isArray(arr)&&Array.isArray(arr.items))arr=arr.items;if(!Array.isArray(arr))throw 0;let n=0;
   for(const x of arr){if(x&&x.k&&x.art&&!x.demo){const i=items.findIndex(y=>y.k===String(x.k));const it={...x,k:String(x.k)};if(i<0)items.push(it);else items[i]=it;n++}}
   save();render();return n}
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=importArr(JSON.parse(await f.text()));$('#bkMsg').textContent=pk(n)+' geladen.'}catch(err){$('#bkMsg').textContent='Diese Datei ist keine Wildkammer-Sicherung.'}};
@@ -452,7 +494,7 @@ function handle(raw){
   if(it)return openDet(it);
   const p=t.split('|');
   if(/^WK-?\d/i.test(p[0])&&p.length>=3){const dd=v=>{const r=(v||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return r?isoOf(r):''};
-    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),frisch:/frisch/i.test(p[4]||''),revier:p[5]||'',...(isProc(p[2])?{mhd:dd(p[6])}:{erlegt:dd(p[6])})},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
+    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),frisch:/frisch/i.test(p[4]||''),revier:p[5]||'',mhd:dd(p.slice(6).find(v=>/mhd/i.test(v))||''),erlegt:isProc(p[2])?'':dd(p.slice(6).find(v=>!/mhd/i.test(v))||'')},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
   if(/^\d{1,6}$/.test(t))return flash('Kein Paket mit der Nummer '+t+' gefunden.',1);
   const f=parseFree(t);f.code=t;
   openForm(f,f.art&&f.stueck?'Etikett erkannt. Kurz prüfen und speichern.':'Etikett gelesen, aber nicht alles erkannt. Bitte ergänzen und speichern.');
