@@ -77,6 +77,10 @@ input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:va
 .tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-family:Barlow,sans-serif;letter-spacing:0}
 .tag.old{background:var(--bl);color:var(--blk)}
 .tag.out{background:#d8dbd1;color:#141a13}
+.tag.pr{background:#33402c;color:#f3f5ee}
+[hidden]{display:none!important}
+.chl{flex-basis:100%;font-size:13px;font-weight:600;color:var(--mut);margin-top:4px}
+.grid small{font-weight:400;color:var(--mut)}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:24px;max-width:640px}
 .empty ol{margin:8px 0 0;padding-left:1.3em}
 .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;border-top:1px solid var(--line);padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
@@ -155,6 +159,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
       <button type="button" data-st="da" aria-pressed="true">Im Fach</button><button type="button" data-st="weg" aria-pressed="false">Entnommen</button><button type="button" data-st="" aria-pressed="false">Alle</button>
     </div>
     <select id="fArt" aria-label="Wildart"><option value="">Alle Wildarten</option></select>
+    <select id="fTyp" aria-label="Art der Ware"><option value="">Frisch und verarbeitet</option><option value="frisch">Nur Frischfleisch</option><option value="proc">Nur verarbeitete Ware</option></select>
   </div>
   <div class="list" id="list"></div>
 </div></main>
@@ -163,11 +168,14 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   <div>
     <h2>So klappt es mit dem Niimbot</h2>
     <p><b>Etikett in der Niimbot-App gestalten.</b> Ins QR-Code-Element schreibst du die Angaben mit senkrechtem Strich getrennt, die Reihenfolge ist egal:</p>
-    <div class="code">Reh|Keule|Eichenhang|05.12.2026|1300 g</div>
+    <div class="code">Reh|Keule ohne Knochen|Eichenhang|05.12.2026|1300 g</div>
+    <p>Für verarbeitete Ware wie Wurst oder Schinken schreibst du statt des Erlegungsdatums das Mindesthaltbarkeitsdatum mit „MHD“ davor:</p>
+    <div class="code">Schwarzwild|Bratwurst grob|MHD 01.12.2027|2000 g</div>
     <p>Drucken, aufkleben, hier „Etikett scannen“: Wildart, Teilstück, Revier, Erlegungsdatum und Gewicht stehen schon im Formular, du tippst nur noch „Speichern“. Gleiche Etiketten zählt die App einfach mehrfach.</p>
     <p><b>Oder das Etikett hier erstellen:</b> Paket einlagern, dann „Teilen oder speichern“ und das Bild in der Niimbot-App als Bild-Element auf ein 50 × 30 mm Etikett legen.</p>
     <h2 style="margin-top:22px">Leere Vorlage 50 × 30 mm</h2>
-    <div class="tpl"><img id="tplImg" alt="Leere Etikett-Vorlage 50 × 30 mm"><div><button class="btn" type="button" id="tplSave">Vorlage teilen oder speichern</button><p class="note" id="tplMsg" style="opacity:1"></p></div></div>
+    <div class="tpl"><img id="tplImg" alt="Leere Etikett-Vorlage 50 × 30 mm"><div><p style="margin:0 0 8px">Für Frischfleisch, mit Erlegungsdatum.</p><button class="btn" type="button" id="tplSave">Vorlage teilen oder speichern</button><p class="note" id="tplMsg" style="opacity:1"></p></div></div>
+    <div class="tpl"><img id="tplImg2" alt="Leere Etikett-Vorlage für verarbeitete Ware"><div><p style="margin:0 0 8px">Für Wurst, Schinken und Co., mit MHD statt Erlegt.</p><button class="btn" type="button" id="tplSave2">Vorlage teilen oder speichern</button><p class="note" id="tplMsg2" style="opacity:1"></p></div></div>
   </div>
   <div>
     <h2>Sicherung</h2>
@@ -198,7 +206,8 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <label class="full">Teilstück<input id="iSt" list="stl" placeholder="Keule" required></label>
     <div class="full chips" id="stChips"></div>
     <label>Revier<input id="iR" list="rl" placeholder="z. B. Eichenhang"></label>
-    <label>Erlegt am<input id="iE" type="date"></label>
+    <label id="wE">Erlegt am<input id="iE" type="date"></label>
+    <label id="wM" hidden>Bei −18 °C mindestens haltbar bis<input id="iM" type="date"><small>Leer lassen: 1 Jahr ab Einfrieren</small></label>
     <label>Eingefroren am<input id="iD" type="date" required></label>
     <label>Fach / Schublade<input id="iF" list="fl" placeholder="Fach 2"></label>
     <label class="full">Notiz<input id="iN" placeholder="z. B. Bock, ohne Knochen"></label>
@@ -231,25 +240,32 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
 {
 const $=s=>document.querySelector(s);
 const ART=['Reh','Rotwild','Damwild','Schwarzwild','Muffelwild','Gamswild','Hase','Kaninchen','Fasan','Ente','Gans','Taube','Sonstiges'];
-const STK=['Keule','Rücken','Filet','Blatt','Hals','Bauch','Rippen','Haxe','Gulasch','Hack','Bratwurst','Leber','Herz','Ganz'];
+const FRESH=['Keule mit Knochen','Keule ohne Knochen','Rücken','Filet','Blatt','Nacken','Bauch','Rippen','Gulasch','Hack','Leber','Herz','Ganz'];
+const PROC=['Steaks','Schinken','Bratwurst grob','Bratwurst fein','Mettwurst'];
+const STK=[...FRESH,...PROC];
+const isProc=s=>PROC.some(p=>p.toLowerCase()===String(s||'').trim().toLowerCase())||/wurst|schinken|steak/i.test(String(s||''));
 const SYN={wildschwein:'Schwarzwild',sau:'Schwarzwild',keiler:'Schwarzwild',bache:'Schwarzwild',frischling:'Schwarzwild',überläufer:'Schwarzwild',hirsch:'Rotwild',rothirsch:'Rotwild',damhirsch:'Damwild',rehbock:'Reh',ricke:'Reh',kitz:'Reh',rehwild:'Reh',mufflon:'Muffelwild',gams:'Gamswild',gämse:'Gamswild',feldhase:'Hase',stockente:'Ente',wildente:'Ente',wildgans:'Gans',ringeltaube:'Taube'};
 const LS='wildkammer.v1',LSB='wildkammer.backup',LSI='wildkammer.noinstall';
-let items=[],cur=null,act=null,filt={q:'',st:'da',art:''};
+let items=[],cur=null,act=null,filt={q:'',st:'da',art:'',typ:''};
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>iso(new Date());
 const pd=s=>{const[a,b,c]=String(s||'').split('-').map(Number);return new Date(a||2000,(b||1)-1,c||1)};
 const de=s=>s?pd(s).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'–';
 const mon=s=>{const a=pd(s),b=new Date();return Math.max(0,(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()-(b.getDate()<a.getDate()?1:0))};
-const lim=it=>/hack|wurst|leber|herz|niere/i.test(it.stueck||'')?4:it.art==='Schwarzwild'?6:9;
+const addM=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const bis=it=>it.mhd||addM(it.datum||today(),12);
+const left=it=>Math.round((pd(bis(it))-pd(today()))/864e5);
+const leftTxt=n=>n<0?'seit '+(-n)+(n===-1?' Tag':' Tagen')+' überschritten':n===0?'heute':'noch '+n+(n===1?' Tag':' Tage');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kg=g=>((+g||0)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';
 const wk=it=>'WK-'+String(it.nr).padStart(4,'0');
 const codeOf=it=>it.code||wk(it);
-const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',de(it.datum),it.revier||'',it.erlegt?de(it.erlegt):''].join('|').replace(/\|+$/,'');
+const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',de(it.datum),it.revier||'',isProc(it.stueck)?(it.mhd?'MHD '+de(it.mhd):''):(it.erlegt?de(it.erlegt):'')].join('|').replace(/\|+$/,'');
 const age=m=>m===1?'1 Monat':m+' Monate';
 const ageD=m=>m<1?'diesem Monat':m===1?'1 Monat':m+' Monaten';
-const old=it=>it.status!=='weg'&&mon(it.datum)>=lim(it);
+const old=it=>it.status!=='weg'&&left(it)<=30;
+const tags=it=>(isProc(it.stueck)?'<span class="tag pr">verarbeitet</span>':'')+(it.status==='weg'?'<span class="tag out">entnommen</span>':left(it)<0?'<span class="tag old">MHD überschritten</span>':old(it)?'<span class="tag old">bald essen</span>':'');
 const newKey=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pk=n=>n+(n===1?' Paket':' Pakete');
 const nextNr=()=>Math.max(0,...items.map(x=>+x.nr||0))+1;
@@ -258,7 +274,7 @@ const isoOf=r=>{let y=+r[3];if(y<100)y+=2000;return y+'-'+pad(r[2])+'-'+pad(r[1]
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 function save(){if(!lsSet(LS,JSON.stringify(items)))flash('Speichern auf dem Gerät ging nicht. Ist der private Modus an?',1)}
-try{const s=JSON.parse(lsGet(LS)||'[]');if(Array.isArray(s))items=s.filter(x=>x&&x.k&&!x.demo)}catch(e){}
+try{const s=JSON.parse(lsGet(LS)||'[]');if(Array.isArray(s))items=s.filter(x=>x&&x.k&&!x.demo).map(x=>/^hals$/i.test(x.stueck||'')?{...x,stueck:'Nacken'}:x)}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 function put(it){const i=items.findIndex(x=>x.k===it.k);if(i<0)items.push(it);else items[i]=it;save();render()}
@@ -281,8 +297,8 @@ function render(){
   const by={};inn.forEach(x=>by[x.art]=(by[x.art]||0)+(+x.gewicht||0));
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...rows.map(r=>r[1]));
   $('#bars').innerHTML=rows.length?rows.map(([a,w])=>`<div class="bar"><span>${esc(a)}</span><span class="w"><i style="width:${Math.max(2,w/mx*100)}%"></i></span><b>${kg(w)}</b></div>`).join(''):'<p class="note">Noch nichts im Fach.</p>';
-  const o=inn.slice().sort((a,b)=>String(a.datum).localeCompare(b.datum))[0];const nOld=inn.filter(old).length;
-  $('#oldest').textContent=o?`Ältestes Paket: ${o.art} ${o.stueck}, seit ${ageD(mon(o.datum))}.`+(nOld?` ${nOld} ${nOld===1?'Paket sollte':'Pakete sollten'} bald gegessen werden.`:''):'';
+  const o=inn.slice().sort((a,b)=>bis(a).localeCompare(bis(b)))[0];const nOld=inn.filter(old).length;
+  $('#oldest').textContent=o?`Als Nächstes essen: ${o.art} ${o.stueck}, haltbar bis ${de(bis(o))}.`+(nOld?` ${nOld} ${nOld===1?'Paket sollte':'Pakete sollten'} bald gegessen werden.`:''):'';
   const arts=[...new Set(items.map(x=>x.art))].sort();
   $('#fArt').innerHTML='<option value="">Alle Wildarten</option>'+arts.map(a=>`<option${a===filt.art?' selected':''}>${esc(a)}</option>`).join('');
   const dl=(id,key)=>$(id).innerHTML=[...new Set(items.map(x=>x[key]).filter(Boolean))].sort().map(f=>`<option value="${esc(f)}">`).join('');
@@ -290,34 +306,37 @@ function render(){
   syncLine();
   if(!items.length){$('#list').innerHTML=`<div class="empty"><b>Noch keine Pakete erfasst.</b><ol><li>Etikett in der Niimbot-App drucken, mit dem QR-Text wie unten beschrieben.</li><li>„Etikett scannen“ tippen, prüfen, speichern.</li><li>Zum Entnehmen wieder scannen und „Entnehmen“ tippen.</li></ol></div>`;return}
   const q=filt.q.toLowerCase();
-  const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr].join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>filt.st==='weg'?String(b.raus).localeCompare(a.raus):String(a.datum).localeCompare(b.datum));
-  $('#list').innerHTML=list.length?list.map(x=>{const m=mon(x.datum);return `<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${old(x)?'<span class="tag old">bald essen</span>':''}${x.status==='weg'?'<span class="tag out">entnommen</span>':''}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?'entnommen '+esc(de(x.raus)):'eingefroren '+esc(de(x.datum))+' · '+(m<1?'neu':age(m))}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`}).join(''):'<p class="note" style="opacity:1">Keine Pakete für diese Auswahl.</p>';
+  const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&(!filt.typ||(filt.typ==='proc')===isProc(x.stueck))&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>filt.st==='weg'?String(b.raus).localeCompare(a.raus):bis(a).localeCompare(bis(b)));
+  $('#list').innerHTML=list.length?list.map(x=>{const m=mon(x.datum);return `<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${tags(x)}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?'entnommen '+esc(de(x.raus)):'eingefroren '+esc(de(x.datum))+' · haltbar bis '+esc(de(bis(x)))}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`}).join(''):'<p class="note" style="opacity:1">Keine Pakete für diese Auswahl.</p>';
 }
 
 $('#list').onclick=e=>{const b=e.target.closest('.row');if(b){const it=items.find(x=>x.k===b.dataset.k);if(it)openDet(it)}};
 $('#q').oninput=e=>{filt.q=e.target.value;render()};
 $('#fArt').onchange=e=>{filt.art=e.target.value;render()};
+$('#fTyp').onchange=e=>{filt.typ=e.target.value;render()};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{filt.st=b.dataset.st;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
 
 $('#iArt').innerHTML=ART.map(a=>`<option>${a}</option>`).join('');
 $('#stl').innerHTML=STK.map(s=>`<option value="${s}">`).join('');
-$('#stChips').innerHTML=STK.slice(0,10).map(s=>`<button type="button">${s}</button>`).join('');
-$('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON')$('#iSt').value=e.target.textContent};
+$('#stChips').innerHTML=FRESH.map(s=>`<button type="button">${s}</button>`).join('')+'<span class="chl">Verarbeitet</span>'+PROC.map(s=>`<button type="button">${s}</button>`).join('');
+function togProc(){const p=isProc($('#iSt').value);$('#wE').hidden=p;$('#wM').hidden=!p}
+$('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON'){$('#iSt').value=e.target.textContent;togProc()}};
+$('#iSt').addEventListener('input',togProc);
 
 function openForm(it,sub){
   cur=it;$('#fTitle').textContent=it.k?'Paket bearbeiten':'Paket einlagern';
   $('#fSub').textContent=sub||(it.k?codeOf(it):'Bekommt die Nummer '+wk({nr:it.nr||nextNr()}));
   if(it.art&&!ART.includes(it.art)&&![...$('#iArt').options].some(o=>o.value===it.art))$('#iArt').insertAdjacentHTML('beforeend',`<option>${esc(it.art)}</option>`);
-  $('#iArt').value=it.art||'Reh';$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iR').value=it.revier||'';$('#iE').value=it.erlegt||'';$('#iN').value=it.notiz||'';
+  $('#iArt').value=it.art||'Reh';$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iR').value=it.revier||'';$('#iE').value=it.erlegt||'';$('#iM').value=it.mhd||'';$('#iN').value=it.notiz||'';togProc();
   $('#dForm').showModal();
 }
 $('#addBtn').onclick=()=>openForm({});
 $('#form').onsubmit=e=>{e.preventDefault();
   const isNew=!cur.k;
-  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),fach:$('#iF').value.trim(),revier:$('#iR').value.trim(),erlegt:$('#iE').value,notiz:$('#iN').value.trim(),status:cur.status||'da'};
+  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),fach:$('#iF').value.trim(),revier:$('#iR').value.trim(),erlegt:isProc($('#iSt').value)?'':$('#iE').value,mhd:isProc($('#iSt').value)?$('#iM').value:'',notiz:$('#iN').value.trim(),status:cur.status||'da'};
   if(isNew&&items.some(x=>x.nr===it.nr))it.nr=nextNr();
   $('#dForm').close();put(it);
   if(isNew&&!it.code)openLab(it);else flash(`${it.art} ${it.stueck} gespeichert.`);
@@ -327,12 +346,12 @@ function openDet(it){
   cur=it;const m=mon(it.datum);
   const n=it.code?items.filter(x=>x.code===it.code&&x.status!=='weg').length:0;
   $('#dT').textContent=`${it.art} · ${it.stueck}`;
-  $('#dS').textContent=(it.status==='weg'?'Entnommen am '+de(it.raus):old(it)?'Liegt seit '+ageD(m)+': bald essen':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
-  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],['Erlegt',it.erlegt?de(it.erlegt):'–'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],['Haltbar etwa',lim(it)+' Monate']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  $('#dS').textContent=(it.status==='weg'?'Entnommen am '+de(it.raus):left(it)<0?'MHD überschritten':old(it)?'Bald essen, '+leftTxt(left(it)):'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
+  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),['Haltbar bis',de(bis(it))+(it.mhd?' (MHD bei −18 °C)':' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it))],['Fach',it.fach||'–'],['Notiz',it.notiz||'–']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
   $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
   $('#dDet').showModal();
 }
-const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,fach:it.fach,code:t||it.code,datum:today()});
+const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,mhd:it.mhd,fach:it.fach,code:t||it.code,datum:today()});
 $('#dA').onclick=e=>{const btn=e.target.closest('button'),a=btn&&btn.dataset.a;if(!a)return;const it=cur;
   if(a==='close')return $('#dDet').close();
   if(a==='edit'){$('#dDet').close();return openForm(it)}
@@ -344,7 +363,7 @@ $('#dA').onclick=e=>{const btn=e.target.closest('button'),a=btn&&btn.dataset.a;i
 };
 
 const LC=document.createElement('canvas');
-function drawLabel(it){
+function drawLabel(it,procBlank){
   const W=400,H=240,x=LC.getContext('2d');LC.width=W;LC.height=H;
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';x.strokeStyle='#000';
   const F=(w,z)=>`${w} ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;
@@ -354,7 +373,7 @@ function drawLabel(it){
   if(it){fit(it.art,CW,54,700,L,54);fit(it.stueck,CW,40,600,L,98)}
   else{x.font=F(600,16);x.fillText('Wildart',L,22);x.fillText('Teilstück',L,76);ln(L,58,L+CW)}
   ln(L,112,L+CW,2.5);
-  [['Revier',it&&it.revier],['Erlegt',it&&it.erlegt&&de(it.erlegt)],['Eingefr.',it&&it.datum&&de(it.datum)]].forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
+  [['Revier',it&&it.revier],(it?isProc(it.stueck):procBlank)?['MHD',it&&de(bis(it))]:['Erlegt',it&&it.erlegt&&de(it.erlegt)],['Eingefr.',it&&it.datum&&de(it.datum)]].forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
   if(it){
     try{const q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(payload(it))));q.make();const n=q.getModuleCount(),cs=Math.floor(QS/n),o=Math.round((QS-n*cs)/2);
       for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(QX+o+k*cs,QY+o+r*cs,cs,cs)}catch(e){}
@@ -378,7 +397,8 @@ async function saveCanvas(name,el){const blob=await new Promise(r=>LC.toBlob(r,'
 async function openLab(it){cur=it;await fontReady();$('#lTxt').textContent=payload(it);$('#lab').src=drawLabel(it).toDataURL('image/png');$('#lMsg').textContent='';$('#lCp').textContent='QR-Text kopieren';$('#dLab').showModal()}
 $('#lSave').onclick=()=>{drawLabel(cur);saveCanvas(`Etikett_${wk(cur)}_${safe(cur.art)}_${safe(cur.stueck)}.png`,$('#lMsg'))};
 $('#tplSave').onclick=()=>{drawLabel(null);saveCanvas('Wildkammer_Vorlage_50x30.png',$('#tplMsg'))};
-fontReady().then(()=>{$('#tplImg').src=drawLabel(null).toDataURL('image/png')});
+$('#tplSave2').onclick=()=>{drawLabel(null,true);saveCanvas('Wildkammer_Vorlage_verarbeitet_50x30.png',$('#tplMsg2'))};
+fontReady().then(()=>{$('#tplImg').src=drawLabel(null).toDataURL('image/png');$('#tplImg2').src=drawLabel(null,true).toDataURL('image/png')});
 $('#lCp').onclick=async e=>{try{await navigator.clipboard.writeText($('#lTxt').textContent);e.target.textContent='Kopiert'}catch(err){e.target.textContent='Text unten markieren und kopieren'}};
 
 async function backup(){
@@ -393,20 +413,24 @@ function importArr(arr){if(arr&&!Array.isArray(arr)&&Array.isArray(arr.items))ar
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=importArr(JSON.parse(await f.text()));$('#bkMsg').textContent=pk(n)+' geladen.'}catch(err){$('#bkMsg').textContent='Diese Datei ist keine Wildkammer-Sicherung.'}};
 $('#doImp').onclick=()=>{try{const n=importArr(JSON.parse($('#imp').value));$('#impMsg').textContent=pk(n)+' eingespielt.';$('#imp').value=''}catch(e){$('#impMsg').textContent='Das ist keine gültige Sicherung.'}};
 
+const STKSYN={hals:'Nacken',steak:'Steaks','keule m. k.':'Keule mit Knochen','keule o. k.':'Keule ohne Knochen'};
 function parseFree(t){
   const o={},rest=[],dates=[];
   t.split(/[|;\n\r]+|,(?!\d)/).map(v=>v.trim()).filter(Boolean).forEach(v=>{
-    const lc=v.toLowerCase().replace(/^(wildart|teilstück|stück|revier|erlegt( am)?|gewicht|datum)\s*:\s*/,'');const val=v.replace(/^[^:]{2,14}:\s*/,'');
-    const d=val.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);if(d){dates.push(isoOf(d));return}
+    const lc=v.toLowerCase().replace(/^(wildart|teilstück|stück|revier|gewicht|datum)\s*:\s*/,'');const val=v.replace(/^(wildart|teilstück|stück|revier|gewicht|datum)\s*:\s*/i,'');
+    const d=val.match(/^(?:(mhd|haltbar(?: bis)?|mind(?:estens|\.)? ?haltbar(?: bis)?|erlegt(?: am)?|eingefroren(?: am)?)\s*:?\s*)?(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/i);
+    if(d){const k=(d[1]||'').toLowerCase(),iv=isoOf([0,d[2],d[3],d[4]]);if(/mhd|haltbar/.test(k))o.mhd=iv;else if(/erlegt/.test(k))o.erlegt=iv;else if(/eingefroren/.test(k))o.datum=iv;else dates.push(iv);return}
     const g=val.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g)$/i);if(g){const n=parseFloat(g[1].replace(',','.'));o.gewicht=Math.round(g[2].toLowerCase()==='kg'?n*1000:n);return}
     const a=ART.find(x=>x.toLowerCase()===lc)||SYN[lc];if(a&&!o.art){o.art=a;return}
-    const st=STK.find(x=>x.toLowerCase()===lc);if(st&&!o.stueck){o.stueck=st;return}
+    const st=STK.find(x=>x.toLowerCase()===lc)||STKSYN[lc];if(st&&!o.stueck){o.stueck=st;return}
+    if(!o.stueck&&/keule|rücken|filet|blatt|nacken|bauch|rippe|gulasch|hack|leber|herz|steak|schinken|wurst|salami|braten/i.test(lc)){
+      o.stueck=PROC.find(p=>lc.includes(p.toLowerCase()))||val;if(!o.art){const hit=[...ART.map(x=>[x.toLowerCase(),x]),...Object.entries(SYN)].find(([k])=>lc.includes(k));if(hit)o.art=hit[1]}return}
     rest.push(val)});
   if(!o.stueck&&rest.length>1)o.stueck=rest.shift();
   if(rest.length)o.revier=rest.shift();
   if(rest.length)o.notiz=rest.join(', ');
-  if(dates[0])o.erlegt=dates[0];
-  o.datum=today();return o;
+  if(dates[0]){if(o.stueck&&isProc(o.stueck)&&!o.mhd)o.mhd=dates[0];else if(!o.erlegt)o.erlegt=dates[0]}
+  if(!o.datum)o.datum=today();return o;
 }
 function handle(raw){
   const t=String(raw||'').trim();if(!t)return;flash('');
@@ -420,7 +444,7 @@ function handle(raw){
   if(it)return openDet(it);
   const p=t.split('|');
   if(/^WK-?\d/i.test(p[0])&&p.length>=3){const dd=v=>{const r=(v||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return r?isoOf(r):''};
-    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),revier:p[5]||'',erlegt:dd(p[6])},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
+    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),revier:p[5]||'',...(isProc(p[2])?{mhd:dd(p[6])}:{erlegt:dd(p[6])})},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
   if(/^\d{1,6}$/.test(t))return flash('Kein Paket mit der Nummer '+t+' gefunden.',1);
   const f=parseFree(t);f.code=t;
   openForm(f,f.art&&f.stueck?'Etikett erkannt. Kurz prüfen und speichern.':'Etikett gelesen, aber nicht alles erkannt. Bitte ergänzen und speichern.');
