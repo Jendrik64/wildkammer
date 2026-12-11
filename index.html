@@ -221,7 +221,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   </div>
 </div></section>
 <main class="band"><div class="wrap">
-  <h2 class="sec">Als Nächstes essen</h2>
+  <h2 class="sec">Als Nächstes verbrauchen</h2>
   <div class="list" id="next"></div>
   <p class="more" id="moreWrap"><a class="btn" href="#bestand">Ganzen Fleischbestand ansehen</a></p>
 </div></main>
@@ -310,7 +310,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <section>
       <h2>Gut zu wissen</h2>
       <ul>
-        <li><b>Haltbarkeit:</b> Eingefrorenes gilt 1 Jahr ab dem Einfrierdatum, außer du trägst ein eigenes MHD ein. 30 Tage vorher zeigt die App „bald essen“.</li>
+        <li><b>Haltbarkeit:</b> Eingefrorenes gilt 1 Jahr ab dem Einfrierdatum, außer du trägst ein eigenes MHD ein. 30 Tage vorher zeigt die App „bald verbrauchen“.</li>
         <li><b>Frische Ware:</b> Das Häkchen „Frisch, nicht eingefroren“ setzen und das MHD selbst wählen.</li>
         <li><b>Eigene Auswahl:</b> In den Einstellungen legst du fest, welche Wildarten und Teilstücke beim Einlagern erscheinen, fügst eigene hinzu und speicherst deine Reviere.</li>
         <li><b>Sicherung:</b> Deine Daten liegen nur auf diesem Gerät. Sichere sie in den Einstellungen ab und zu, die App erinnert dich daran.</li>
@@ -462,7 +462,7 @@ const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',it.fris
 const age=m=>m===1?'1 Monat':m+' Monate';
 const ageD=m=>m<1?'diesem Monat':m===1?'1 Monat':m+' Monaten';
 const old=it=>it.status!=='weg'&&left(it)!==null&&left(it)<=30;
-const tags=it=>(isProc(it.stueck)?'<span class="tag pr">verarbeitet</span>':'')+(it.frisch?'<span class="tag fr">frisch</span>':'')+(it.status==='weg'?'<span class="tag out">'+(it.verkauft?'verkauft':'entnommen')+'</span>':left(it)!==null&&left(it)<0?'<span class="tag old">MHD überschritten</span>':old(it)?'<span class="tag old">bald essen</span>':'');
+const tags=it=>(isProc(it.stueck)?'<span class="tag pr">verarbeitet</span>':'')+(it.frisch?'<span class="tag fr">frisch</span>':'')+(it.status==='weg'?'<span class="tag out">'+(it.verkauft?'verkauft':'entnommen')+'</span>':left(it)!==null&&left(it)<0?'<span class="tag old">MHD überschritten</span>':old(it)?'<span class="tag old">bald verbrauchen</span>':'');
 const newKey=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pk=n=>n+(n===1?' Paket':' Pakete');
 const nextNr=()=>Math.max(0,...items.map(x=>+x.nr||0))+1;
@@ -520,7 +520,7 @@ function render(){
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...rows.map(r=>r[1]));
   $('#bars').innerHTML=rows.length?rows.map(([a,w])=>`<div class="bar"><span>${esc(a)}</span><span class="w"><i style="width:${Math.max(2,w/mx*100)}%"></i></span><b>${kg(w)}</b></div>`).join(''):'<p class="note">Noch nichts im Fach.</p>';
   const nOld=inn.filter(old).length;
-  $('#oldest').textContent=nOld?`${nOld} ${nOld===1?'Paket sollte':'Pakete sollten'} bald gegessen werden.`:'';
+  $('#oldest').textContent=nOld?`${nOld} ${nOld===1?'Paket sollte':'Pakete sollten'} bald verbraucht werden.`:'';
   const arts=[...new Set(items.map(x=>x.art))].sort();
   $('#fArt').innerHTML='<option value="">Alle Wildarten</option>'+arts.map(a=>`<option${a===filt.art?' selected':''}>${esc(a)}</option>`).join('');
   $('#fl').innerHTML=[...new Set(items.map(x=>x.fach).filter(Boolean))].sort().map(f=>`<option value="${esc(f)}">`).join('');
@@ -609,7 +609,7 @@ function openDet(it){
   cur=it;const m=mon(it.datum);
   const n=it.code?items.filter(x=>x.code===it.code&&x.status!=='weg').length:0;
   $('#dT').textContent=`${it.art} · ${it.stueck}`;
-  $('#dS').textContent=(it.status==='weg'?(it.verkauft?'Verkauft am ':'Entnommen am ')+de(it.raus):left(it)!==null&&left(it)<0?'MHD überschritten':old(it)?'Bald essen, '+leftTxt(left(it)):it.frisch?'Frisch, nicht eingefroren':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
+  $('#dS').textContent=(it.status==='weg'?(it.verkauft?'Verkauft am ':'Entnommen am ')+de(it.raus):left(it)!==null&&left(it)<0?'MHD überschritten':old(it)?'Bald verbrauchen, '+leftTxt(left(it)):it.frisch?'Frisch, nicht eingefroren':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
   $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],it.frisch?['Frisch','verpackt am '+de(it.datum)]:['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)&&!it.erlegt?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),...(it.wm?[['Wildmarke',it.wm]]:[]),['Haltbar bis',bis(it)?de(bis(it))+(it.mhd?(it.frisch?' (MHD)':' (MHD bei −18 °C)'):' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it)):'kein MHD angegeben'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],...(it.verkauft?[['Verkauft',de(it.raus)+(it.preis?' für '+eur(it.preis):'')]]:[])].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
   $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+(it.status!=='weg'?'<button class="btn" data-a="sale" type="button">Verkaufsetikett</button>':'')+(it.wm?'<button class="btn" data-a="ab" type="button">Abschuss</button>':'')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
   $('#dDet').showModal();
