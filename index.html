@@ -137,6 +137,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px))
 dialog::backdrop{background:rgba(10,14,9,.6)}
 .dlg{padding:22px}
 .dlg h2{font-size:30px;margin:0 0 4px}
+.dlg h2:focus{outline:none}
 .dlg .sub{color:var(--mut);margin:0 0 16px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .grid label{display:grid;gap:4px;font-size:14px;font-weight:600}
@@ -337,7 +338,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
 </dialog>
 
 <dialog id="dForm"><form class="dlg" id="form" method="dialog">
-  <h2 id="fTitle">Paket einlagern</h2>
+  <h2 id="fTitle" tabindex="-1" autofocus>Paket einlagern</h2>
   <p class="sub" id="fSub"></p>
   <div class="grid">
     <label>Wildart<select id="iArt"></select></label>
@@ -522,7 +523,7 @@ function openForm(it,sub){
   cur=it;$('#fTitle').textContent=it.k?'Paket bearbeiten':'Paket einlagern';
   $('#fSub').textContent=sub||(it.k?codeOf(it):'Bekommt die Nummer '+wk({nr:it.nr||nextNr()}));
   fillArt(it.art);fillRev(it.revier);$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iE').value=it.erlegt||'';$('#iM').value=it.mhd||'';$('#iN').value=it.notiz||'';$('#iFr').checked=!!it.frisch;togFr();togProc();
-  $('#dForm').showModal();
+  $('#dForm').showModal();$('#fTitle').focus({preventScroll:true});
 }
 $('#addBtn').onclick=()=>openForm({});
 $('#form').onsubmit=e=>{e.preventDefault();
