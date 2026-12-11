@@ -118,6 +118,14 @@ input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:va
 .row .s,.row .c{grid-column:1/-1;font-size:14px;color:#4f584b}
 .row.out{opacity:.6}
 #hList .row.out{opacity:1}
+.row.ab{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.row.ab .hk{grid-row:span 2;text-align:right;font:700 34px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.row.ab .hk small{display:block;font:500 12px Barlow,sans-serif;color:#4f584b;margin-top:3px}
+.row.ab .er{font:700 20px/1.2 "Barlow Condensed",sans-serif;color:#141a13}
+.row.ab .c{font-size:13px;margin-top:4px}
+.abk{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:0 0 14px}
+.abk label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.abk input{width:9em}
 .tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-family:Barlow,sans-serif;letter-spacing:0}
 .tag.old{background:var(--bl);color:var(--blk)}
 .tag.out{background:#d8dbd1;color:#141a13}
@@ -130,6 +138,7 @@ input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:va
 [hidden]{display:none!important}
 .chl{flex-basis:100%;font-size:13px;font-weight:600;color:var(--mut);margin-top:4px}
 .grid small{font-weight:400;color:var(--mut)}
+.grid small.bad{color:#d2410b;font-weight:600}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:24px;max-width:640px}
 .empty ol{margin:8px 0 0;padding-left:1.3em}
 textarea{width:100%;min-height:100px;font-size:13px}
@@ -178,6 +187,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <nav class="menu" id="menu" hidden>
       <a href="#start" data-p="start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Startseite</a>
       <a href="#bestand" data-p="bestand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 10h16M4 15h16M10 6.5h4"/></svg>Fleischbestand</a>
+      <a href="#abschuesse" data-p="abschuesse"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/></svg>Abschüsse</a>
       <a href="#historie" data-p="historie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 7.5V12l3 2"/></svg>Historie</a>
       <a href="#hilfe" data-p="hilfe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Hilfe</a>
       <a href="#einstellungen" data-p="einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a>
@@ -231,6 +241,18 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   <div class="list" id="list"></div>
 </div></main>
 
+<main class="band" data-page="abschuesse" hidden><div class="wrap">
+  <h1 class="ptitle">Abschüsse</h1>
+  <div class="tools">
+    <input id="aQ" type="search" inputmode="search" placeholder="Wildmarke suchen" aria-label="Wildmarke suchen">
+    <select id="aJahr" aria-label="Jahr"><option value="">Alle Jahre</option></select>
+    <select id="aArt" aria-label="Wildart"><option value="">Alle Wildarten</option></select>
+    <select id="aRev" aria-label="Revier"><option value="">Alle Reviere</option></select>
+  </div>
+  <p class="cnt" id="aCnt"></p>
+  <div class="list" id="aList"></div>
+</div></main>
+
 <main class="band" data-page="historie" hidden><div class="wrap">
   <h1 class="ptitle">Historie</h1>
   <div class="tools">
@@ -265,6 +287,15 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
       </ol>
       <p>Ohne Scannen geht es auch: im Fleischbestand das Paket suchen, antippen und „Entnehmen“ tippen, oder auf der Startseite die Nummer eintippen, zum Beispiel <b>WK-0012</b> oder nur <b>12</b>.</p>
       <p>Vertippt? Unten erscheint kurz „Rückgängig“. Alle entnommenen Pakete findest du über das Menü unter „Historie“. Dort kannst du ein Paket antippen und wieder einlagern.</p>
+    </section>
+    <section>
+      <h2>Abschüsse</h2>
+      <ol>
+        <li>Beim Einlagern die <b>Wildmarkennummer</b> eintragen, dazu Wildart und Erlegungsdatum. Bei einer neuen Nummer fragt die App einmal nach dem Gewicht des aufgebrochenen Stücks. Mit dem ersten Paket legt sie den Abschuss an.</li>
+        <li>Weitere Teilstücke vom selben Tier bekommen dieselbe Wildmarkennummer. Wildart und Erlegungsdatum füllt die App dann selbst aus. Passen sie nicht zum Abschuss, lässt sich das Paket nicht speichern.</li>
+        <li>Unter „Abschüsse“ im Menü tippst du ein Tier an und siehst alle seine Teilstücke, auch schon entnommene.</li>
+      </ol>
+      <p>Jede Wildmarkennummer gibt es nur einmal. Löschst du den Abschuss, bleiben die Pakete im Bestand und die Nummer ist wieder frei. Auf das Etikett kommt die Wildmarkennummer nicht.</p>
     </section>
     <section>
       <h2>Verkaufsetikett</h2>
@@ -349,6 +380,8 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <label id="wE">Erlegt am<input id="iE" type="date"></label>
     <label id="wM" hidden><span id="mLbl">Bei −18 °C mindestens haltbar bis</span><input id="iM" type="date"><small id="mHint">Leer lassen: 1 Jahr ab Einfrieren</small></label>
     <div class="fld"><label for="iD" id="dLbl">Eingefroren am</label><input id="iD" type="date" required><label class="ck"><input type="checkbox" id="iFr"> Frisch, nicht eingefroren</label></div>
+    <label>Wildmarkennummer<input id="iW" autocomplete="off" placeholder="z. B. 1"><small id="wHint">Ordnet das Paket einem Abschuss zu</small></label>
+    <label id="wK" hidden>Gewicht aufgebrochen in kg<input id="iK" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 14,5"><small>Gewicht des Stücks am Haken, ungefähr reicht</small></label>
     <label>Fach / Schublade<input id="iF" list="fl" placeholder="Fach 2"></label>
     <label class="full">Notiz<input id="iN" placeholder="z. B. Bock, ohne Knochen"></label>
   </div>
@@ -360,6 +393,14 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   <h2 id="dT"></h2><p class="sub" id="dS"></p>
   <dl id="dL"></dl>
   <div class="foot" id="dA"></div>
+</div></dialog>
+
+<dialog id="dAb"><div class="dlg">
+  <h2 id="abT"></h2><p class="sub" id="abS"></p>
+  <form class="abk" id="abK"><label>Gewicht aufgebrochen in kg<input id="abKi" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 14,5"></label><button class="btn" type="submit">Speichern</button></form>
+  <div class="list" id="abL" style="grid-template-columns:minmax(0,1fr)"></div>
+  <div class="foot"><button class="btn" type="button" id="abDel">Abschuss löschen</button><button class="btn" type="button" data-close>Schließen</button></div>
+  <p class="note" style="opacity:1;color:var(--mut)">Löschen entfernt nur die Zuordnung. Die Pakete bleiben im Bestand, und die Wildmarkennummer ist wieder frei.</p>
 </div></dialog>
 
 <dialog id="dSale"><div class="dlg">
@@ -400,7 +441,7 @@ const lo=s=>String(s||'').trim().toLowerCase();
 const isProc=s=>{const l=lo(s);if(PROC.some(p=>lo(p)===l))return true;if(FRESH.some(p=>lo(p)===l))return false;return /wurst|schinken|steak|gulasch|hack/i.test(l)};
 const SYN={wildschwein:'Schwarzwild',sau:'Schwarzwild',keiler:'Schwarzwild',bache:'Schwarzwild',frischling:'Schwarzwild',überläufer:'Schwarzwild',hirsch:'Rotwild',rothirsch:'Rotwild',damhirsch:'Damwild',rehbock:'Reh',ricke:'Reh',kitz:'Reh',rehwild:'Reh',mufflon:'Muffelwild',gams:'Gamswild',gämse:'Gamswild',feldhase:'Hase',stockente:'Ente',wildente:'Ente',wildgans:'Gans',ringeltaube:'Taube'};
 const LS='wildkammer.v1',LSB='wildkammer.backup',LSI='wildkammer.noinstall',LSS='wildkammer.seller',LSC='wildkammer.settings';
-let items=[],cur=null,act=null,filt={q:'',st:'da',art:'',typ:''},hf={typ:'',jahr:'',art:''};
+let items=[],cur=null,act=null,filt={q:'',st:'da',art:'',typ:''},hf={typ:'',jahr:'',art:''},af={q:'',jahr:'',art:'',rev:''},abCur=null;
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>iso(new Date());
@@ -414,9 +455,10 @@ const sortKey=it=>bis(it)||'0000'+(it.datum||'');
 const leftTxt=n=>n<0?'seit '+(-n)+(n===-1?' Tag':' Tagen')+' überschritten':n===0?'heute':'noch '+n+(n===1?' Tag':' Tage');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kg=g=>((+g||0)/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';
+const kgH=n=>(+n).toLocaleString('de-DE',{maximumFractionDigits:1})+' kg';
 const wk=it=>'WK-'+String(it.nr).padStart(4,'0');
 const codeOf=it=>it.code||wk(it);
-const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',it.frisch?'frisch':de(it.datum),it.revier||'',isProc(it.stueck)?'':(it.erlegt?de(it.erlegt):''),it.mhd?'MHD '+de(it.mhd):''].join('|').replace(/\|+$/,'');
+const payload=it=>[wk(it),it.art,it.stueck,it.gewicht?it.gewicht+' g':'',it.frisch?'frisch':de(it.datum),it.revier||'',isProc(it.stueck)&&!it.wm?'':(it.erlegt?de(it.erlegt):''),it.mhd?'MHD '+de(it.mhd):'',it.wm?'Wildmarke '+it.wm:'',it.wm&&+it.hk?'aufgebrochen '+kgH(it.hk):''].join('|').replace(/\|+$/,'');
 const age=m=>m===1?'1 Monat':m+' Monate';
 const ageD=m=>m<1?'diesem Monat':m===1?'1 Monat':m+' Monaten';
 const old=it=>it.status!=='weg'&&left(it)!==null&&left(it)<=30;
@@ -465,7 +507,11 @@ function syncLine(){
   const sb=$('#syncBk');if(sb)sb.onclick=backup;
 }
 
-const rowHtml=x=>`<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${tags(x)}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?(x.verkauft?'verkauft ':'entnommen ')+esc(de(x.raus))+(x.preis?' für '+esc(eur(x.preis)):''):(x.frisch?'frisch seit '+esc(de(x.datum)):'eingefroren '+esc(de(x.datum)))+(bis(x)?' · haltbar bis '+esc(de(bis(x))):'')}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.notiz?' · '+esc(x.notiz):''}</span></button>`;
+const rowHtml=x=>`<button class="row${x.status==='weg'?' out':''}" type="button" data-k="${esc(x.k)}"><span class="t">${esc(x.art)} · ${esc(x.stueck)}${tags(x)}</span><span class="kg">${x.gewicht?kg(x.gewicht):''}</span><span class="s">${x.status==='weg'?(x.verkauft?'verkauft ':'entnommen ')+esc(de(x.raus))+(x.preis?' für '+esc(eur(x.preis)):''):(x.frisch?'frisch seit '+esc(de(x.datum)):'eingefroren '+esc(de(x.datum)))+(bis(x)?' · haltbar bis '+esc(de(bis(x))):'')}${x.revier?' · '+esc(x.revier):''}${x.fach?' · '+esc(x.fach):''}</span><span class="c">${esc(x.code?'Niimbot-Etikett':wk(x))}${x.wm?' · Wildmarke '+esc(x.wm):''}${x.notiz?' · '+esc(x.notiz):''}</span></button>`;
+const wmKey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();
+function abList(){const m=new Map();items.forEach(x=>{const k=wmKey(x.wm);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
+  return [...m.entries()].map(([k,l])=>{l.sort((a,b)=>String(a.k).localeCompare(String(b.k)));const f=l.find(x=>x.erlegt)||l[0];return {k,wm:f.wm,art:f.art,erlegt:f.erlegt||'',revier:(l.find(x=>x.revier)||{}).revier||'',hk:+(l.find(x=>+x.hk)||{}).hk||0,items:l}})}
+const abOf=(wm,exceptK)=>{const k=wmKey(wm);if(!k)return null;const l=items.filter(x=>wmKey(x.wm)===k&&x.k!==exceptK);if(!l.length)return null;const f=l.find(x=>x.erlegt)||l[0];return {wm:f.wm,art:f.art,erlegt:f.erlegt||'',n:l.length,hk:(l.find(x=>+x.hk)||{}).hk||0}};
 const typOk=x=>!filt.typ||(filt.typ==='frisch'?!!x.frisch:filt.typ==='frost'?!x.frisch:isProc(x.stueck));
 function render(){
   const inn=items.filter(x=>x.status!=='weg');
@@ -483,7 +529,7 @@ function render(){
   $('#next').innerHTML=nx.length?nx.map(rowHtml).join(''):`<div class="empty"><b>${items.length?'Gerade ist nichts im Fach.':'Noch keine Pakete erfasst.'}</b><ol><li>„+ Paket einlagern“ tippen, ausfüllen und speichern.</li><li>Das Etikett mit „Teilen oder speichern“ an die Niimbot-App schicken, drucken und aufkleben.</li><li>Zum Entnehmen das Etikett scannen und „Entnehmen“ tippen.</li></ol></div>`;
   $('#moreWrap').hidden=!items.length;
   const q=filt.q.toLowerCase();
-  const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&typOk(x)&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr].join(' ').toLowerCase().includes(q)))
+  const list=items.filter(x=>(!filt.st||(x.status==='weg')===(filt.st==='weg'))&&(!filt.art||x.art===filt.art)&&typOk(x)&&(!q||[x.art,x.stueck,x.fach,x.revier,x.notiz,codeOf(x),x.nr,x.wm?'wildmarke '+x.wm:''].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>filt.st==='weg'?String(b.raus).localeCompare(a.raus):sortKey(a).localeCompare(sortKey(b)));
   $('#cnt').textContent=list.length?pk(list.length)+' · '+kg(list.reduce((s,x)=>s+(+x.gewicht||0),0)):'';
   const out=items.filter(x=>x.status==='weg');
@@ -497,6 +543,18 @@ function render(){
   $('#hSum').hidden=!hl.length;
   $('#hSum').innerHTML=`<div><b>${hl.length}</b><small>${hl.length===1?'Paket':'Pakete'}${hf.typ==='ver'?' verkauft':hf.typ==='ent'?' entnommen':' ausgelagert'}</small></div><div><b>${kg(hg)}</b><small>Gewicht</small></div>`+(hf.typ!=='ent'&&sold.length?`<div><b>${eur(sum)}</b><small>Erlös${hf.typ==='ver'?'':' aus '+sold.length+(sold.length===1?' Paket':' Paketen')}</small></div>`:'');
   $('#hList').innerHTML=hl.length?hl.map(rowHtml).join(''):`<p class="note" style="opacity:1">${out.length?'Keine Pakete für diese Auswahl.':'Noch nichts ausgelagert. Entnommene und verkaufte Pakete erscheinen hier.'}</p>`;
+  const abs=abList();
+  const aY=[...new Set(abs.map(a=>a.erlegt.slice(0,4)).filter(Boolean))].sort().reverse();if(af.jahr&&!aY.includes(af.jahr))af.jahr='';
+  $('#aJahr').innerHTML='<option value="">Alle Jahre</option>'+aY.map(y=>`<option${y===af.jahr?' selected':''}>${y}</option>`).join('');
+  const aA=[...new Set(abs.map(a=>a.art))].sort();if(af.art&&!aA.includes(af.art))af.art='';
+  $('#aArt').innerHTML='<option value="">Alle Wildarten</option>'+aA.map(a=>`<option${a===af.art?' selected':''}>${esc(a)}</option>`).join('');
+  const aR=uniq([...cfg.reviere,...abs.map(a=>a.revier)]).sort((a,b)=>a.localeCompare(b,'de'));if(af.rev&&!aR.includes(af.rev))af.rev='';
+  $('#aRev').innerHTML='<option value="">Alle Reviere</option>'+aR.map(r=>`<option value="${esc(r)}"${r===af.rev?' selected':''}>${esc(r)}</option>`).join('');
+  const aq=wmKey(af.q);
+  const al=abs.filter(a=>(!af.jahr||a.erlegt.startsWith(af.jahr))&&(!af.art||a.art===af.art)&&(!af.rev||a.revier===af.rev)&&(!aq||wmKey(a.wm).includes(aq))).sort((a,b)=>b.erlegt.localeCompare(a.erlegt)||String(b.wm).localeCompare(String(a.wm),'de',{numeric:true}));
+  $('#aCnt').textContent=al.length?(al.length===1?'1 Abschuss':al.length+' Abschüsse'):'';
+  $('#aList').innerHTML=al.length?al.map(a=>{const inn=a.items.filter(x=>x.status!=='weg');return `<button class="row ab" type="button" data-ab="${esc(a.k)}"><span class="t">${esc(a.art)} · Wildmarke ${esc(a.wm)}</span><span class="hk">${kg(inn.reduce((s,x)=>s+(+x.gewicht||0),0))}<small>im Bestand</small></span><span class="er">erlegt ${esc(de(a.erlegt))}${a.hk?' ('+esc(kgH(a.hk))+')':''}</span><span class="c">${a.revier?esc(a.revier)+' · ':''}${a.items.length===1?'1 Teilstück':a.items.length+' Teilstücke'}, ${inn.length} im Bestand</span></button>`}).join(''):`<p class="note" style="opacity:1">${abs.length?'Keine Abschüsse für diese Auswahl.':'Noch keine Abschüsse. Trag beim Einlagern eine Wildmarkennummer ein, dann erscheint das Tier hier mit allen Teilstücken.'}</p>`;
+  if(abCur&&$('#dAb').open)drawAb();
   $('#list').innerHTML=list.length?list.map(rowHtml).join(''):`<p class="note" style="opacity:1">${items.length?'Keine Pakete für diese Auswahl.':'Noch keine Pakete erfasst. Auf der Startseite „+ Paket einlagern“ tippen.'}</p>`;
 }
 
@@ -515,22 +573,33 @@ applyCfg();
 $('#iRs').onchange=()=>{const n=$('#iRs').value==='__neu';$('#iR').hidden=!n;if(n)$('#iR').focus()};
 function togFr(){$('#dLbl').textContent=$('#iFr').checked?'Verpackt am':'Eingefroren am'}
 $('#iFr').addEventListener('change',()=>{togFr();togProc()});
-function togProc(){const p=isProc($('#iSt').value);$('#mHint').textContent=$('#iFr').checked?'Bei frischer Ware bitte immer ausfüllen':'Leer lassen: 1 Jahr ab Einfrieren';const fr=$('#iFr').checked;$('#wE').hidden=p;$('#wM').hidden=!(p||fr);$('#mLbl').textContent=fr?'Mindestens haltbar bis':'Bei −18 °C mindestens haltbar bis'}
+function togProc(){const p=isProc($('#iSt').value);$('#mHint').textContent=$('#iFr').checked?'Bei frischer Ware bitte immer ausfüllen':'Leer lassen: 1 Jahr ab Einfrieren';const fr=$('#iFr').checked;$('#wE').hidden=p&&!$('#iW').value.trim();$('#wM').hidden=!(p||fr);$('#mLbl').textContent=fr?'Mindestens haltbar bis':'Bei −18 °C mindestens haltbar bis'}
 $('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON'){$('#iSt').value=e.target.textContent;togProc()}};
 $('#iSt').addEventListener('input',togProc);
+function wmHint(fill){const v=$('#iW').value.trim(),h=$('#wHint');h.classList.remove('bad');togProc();
+  const a=v?abOf(v,cur&&cur.k):null;$('#wK').hidden=!v||!!a;
+  if(!v){h.textContent='Ordnet das Paket einem Abschuss zu';return}
+  if(!a){h.textContent='Neuer Abschuss, bitte Erlegungsdatum eintragen';return}
+  if(fill){fillArt(a.art);if(a.erlegt)$('#iE').value=a.erlegt}
+  h.textContent=`Gehört zu: ${a.art}, erlegt ${de(a.erlegt)}, ${a.n===1?'1 Teilstück':a.n+' Teilstücke'}`}
+$('#iW').addEventListener('input',()=>wmHint(false));$('#iW').addEventListener('change',()=>wmHint(true));
 
 function openForm(it,sub){
   cur=it;$('#fTitle').textContent=it.k?'Paket bearbeiten':'Paket einlagern';
   $('#fSub').textContent=sub||(it.k?codeOf(it):'Bekommt die Nummer '+wk({nr:it.nr||nextNr()}));
-  fillArt(it.art);fillRev(it.revier);$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iE').value=it.erlegt||'';$('#iM').value=it.mhd||'';$('#iN').value=it.notiz||'';$('#iFr').checked=!!it.frisch;togFr();togProc();
+  fillArt(it.art);fillRev(it.revier);$('#iSt').value=it.stueck||'';$('#iG').value=it.gewicht||'';$('#iD').value=it.datum||today();$('#iF').value=it.fach||'';$('#iE').value=it.erlegt||'';$('#iM').value=it.mhd||'';$('#iN').value=it.notiz||'';$('#iFr').checked=!!it.frisch;$('#iW').value=it.wm||'';$('#iK').value=it.hk?String(it.hk).replace('.',','):'';togFr();wmHint(false);
   $('#dForm').showModal();$('#fTitle').focus({preventScroll:true});
 }
 $('#addBtn').onclick=()=>openForm({});
 $('#form').onsubmit=e=>{e.preventDefault();
   const isNew=!cur.k;
+  const wm=$('#iW').value.trim(),bad=t=>{const h=$('#wHint');h.textContent=t;h.classList.add('bad');$('#iW').focus();h.scrollIntoView({block:'center',behavior:'smooth'})};
+  if(wm){const a=abOf(wm,cur.k),er=$('#iE').value;
+    if(!er)return bad(a&&a.erlegt?`Erlegungsdatum fehlt. Wildmarke ${a.wm} wurde am ${de(a.erlegt)} erlegt.`:'Für einen Abschuss bitte das Erlegungsdatum eintragen.');
+    if(a&&(a.art!==$('#iArt').value||(a.erlegt&&a.erlegt!==er)))return bad(`Wildmarke ${a.wm} ist schon vergeben: ${a.art}, erlegt am ${de(a.erlegt)}. Wildart und Erlegungsdatum müssen dazu passen.`)}
   const rv=$('#iRs').value==='__neu'?$('#iR').value.trim():$('#iRs').value;
   if(rv&&!cfg.reviere.some(r=>lo(r)===lo(rv))){cfg.reviere.push(rv);cfg.reviere.sort((a,b)=>a.localeCompare(b,'de'));saveCfg()}
-  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),frisch:$('#iFr').checked,fach:$('#iF').value.trim(),revier:rv,erlegt:isProc($('#iSt').value)?'':$('#iE').value,mhd:(isProc($('#iSt').value)||$('#iFr').checked)?$('#iM').value:'',notiz:$('#iN').value.trim(),status:cur.status||'da'};
+  const it={...cur,k:cur.k||newKey(),nr:cur.nr||nextNr(),art:$('#iArt').value,stueck:$('#iSt').value.trim(),gewicht:Math.round(+$('#iG').value||0),datum:$('#iD').value||today(),frisch:$('#iFr').checked,fach:$('#iF').value.trim(),revier:rv,erlegt:isProc($('#iSt').value)&&!wm?'':$('#iE').value,wm,hk:wm?((abOf(wm,cur.k)||{}).hk||num($('#iK').value)||0):0,mhd:(isProc($('#iSt').value)||$('#iFr').checked)?$('#iM').value:'',notiz:$('#iN').value.trim(),status:cur.status||'da'};
   if(isNew&&items.some(x=>x.nr===it.nr))it.nr=nextNr();
   $('#dForm').close();put(it);
   if(isNew&&!it.code)openLab(it);else toast(`${it.art} ${it.stueck} gespeichert.`);
@@ -541,16 +610,17 @@ function openDet(it){
   const n=it.code?items.filter(x=>x.code===it.code&&x.status!=='weg').length:0;
   $('#dT').textContent=`${it.art} · ${it.stueck}`;
   $('#dS').textContent=(it.status==='weg'?(it.verkauft?'Verkauft am ':'Entnommen am ')+de(it.raus):left(it)!==null&&left(it)<0?'MHD überschritten':old(it)?'Bald essen, '+leftTxt(left(it)):it.frisch?'Frisch, nicht eingefroren':'Im Gefrierschrank')+' · '+(it.code?'Niimbot-Etikett':wk(it))+(n>1?' · '+n+' Pakete mit diesem Etikett im Fach':'');
-  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],it.frisch?['Frisch','verpackt am '+de(it.datum)]:['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),['Haltbar bis',bis(it)?de(bis(it))+(it.mhd?(it.frisch?' (MHD)':' (MHD bei −18 °C)'):' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it)):'kein MHD angegeben'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],...(it.verkauft?[['Verkauft',de(it.raus)+(it.preis?' für '+eur(it.preis):'')]]:[])].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
-  $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+(it.status!=='weg'?'<button class="btn" data-a="sale" type="button">Verkaufsetikett</button>':'')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
+  $('#dL').innerHTML=[['Gewicht',it.gewicht?kg(it.gewicht)+' ('+it.gewicht+' g)':'–'],it.frisch?['Frisch','verpackt am '+de(it.datum)]:['Eingefroren',de(it.datum)+' ('+(m<1?'neu':age(m))+')'],['Revier',it.revier||'–'],...(isProc(it.stueck)&&!it.erlegt?[]:[['Erlegt',it.erlegt?de(it.erlegt):'–']]),...(it.wm?[['Wildmarke',it.wm]]:[]),['Haltbar bis',bis(it)?de(bis(it))+(it.mhd?(it.frisch?' (MHD)':' (MHD bei −18 °C)'):' (1 Jahr ab Einfrieren)')+', '+leftTxt(left(it)):'kein MHD angegeben'],['Fach',it.fach||'–'],['Notiz',it.notiz||'–'],...(it.verkauft?[['Verkauft',de(it.raus)+(it.preis?' für '+eur(it.preis):'')]]:[])].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  $('#dA').innerHTML=(it.status==='weg'?'<button class="btn scan" data-a="back" type="button">Wieder einlagern</button>':'<button class="btn scan" data-a="out" type="button">Entnehmen</button>')+'<button class="btn" data-a="edit" type="button">Bearbeiten</button>'+(it.code?'<button class="btn" data-a="more" type="button">Noch ein Paket damit</button>':'<button class="btn" data-a="lab" type="button">Etikett</button>')+(it.status!=='weg'?'<button class="btn" data-a="sale" type="button">Verkaufsetikett</button>':'')+(it.wm?'<button class="btn" data-a="ab" type="button">Abschuss</button>':'')+'<button class="btn" data-a="del" type="button">Löschen</button><button class="btn" data-a="close" type="button">Schließen</button>';
   $('#dDet').showModal();
 }
-const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,mhd:it.mhd,frisch:it.frisch,fach:it.fach,code:t||it.code,datum:today()});
+const copyOf=(it,t)=>({art:it.art,stueck:it.stueck,gewicht:it.gewicht,revier:it.revier,erlegt:it.erlegt,wm:it.wm,hk:it.hk,mhd:it.mhd,frisch:it.frisch,fach:it.fach,code:t||it.code,datum:today()});
 $('#dA').onclick=e=>{const btn=e.target.closest('button'),a=btn&&btn.dataset.a;if(!a)return;const it=cur;
   if(a==='close')return $('#dDet').close();
   if(a==='edit'){$('#dDet').close();return openForm(it)}
   if(a==='lab'){$('#dDet').close();return openLab(it)}
   if(a==='sale'){$('#dDet').close();return openSale(it)}
+  if(a==='ab'){$('#dDet').close();return openAb(wmKey(it.wm))}
   if(a==='more'){$('#dDet').close();return openForm(copyOf(it),'Weiteres Paket mit demselben Etikett')}
   if(a==='del'){if(btn.dataset.sure){$('#dDet').close();remove(it.k);return toast(`${it.art} ${it.stueck} gelöscht.`,()=>put(it))}btn.dataset.sure=1;btn.textContent='Wirklich löschen?';return}
   const prev={...it};$('#dDet').close();put({...it,status:a==='out'?'weg':'da',raus:a==='out'?today():''});
@@ -570,8 +640,9 @@ function drawLabel(it,procBlank){
   ln(L,112,L+CW,2.5);
   (()=>{const pr=it?isProc(it.stueck):procBlank,mh=['MHD',it&&(bis(it)?de(bis(it)):'')],er=['Erlegt',it&&it.erlegt&&de(it.erlegt)];return [['Revier',it&&it.revier],pr?mh:er,it&&it.frisch?(pr?['Frisch',de(it.datum)]:mh):['Eingefr.',it&&it.datum&&de(it.datum)]]})().forEach(([l,v],i)=>{const y=146+i*36;x.font=F(600,18);x.fillText(l,L,y);if(it)fit(v||'',VW,27,700,VX,y+1);else ln(VX,y+5,L+CW)});
   if(it){
-    try{const q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(payload(it))));q.make();const n=q.getModuleCount(),cs=Math.floor(QS/n),o=Math.round((QS-n*cs)/2);
-      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(QX+o+k*cs,QY+o+r*cs,cs,cs)}catch(e){}
+    try{const data=unescape(encodeURIComponent(payload(it)));let q=qrcode(0,'M');q.addData(data);q.make();if(q.getModuleCount()>37){q=qrcode(0,'L');q.addData(data);q.make()}
+      const n=q.getModuleCount(),cs=QS/n,P=i=>Math.round(i*cs);
+      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(QX+P(k),QY+P(r),P(k+1)-P(k),P(r+1)-P(r))}catch(e){}
     fit(wk(it)+(it.frisch&&!isProc(it.stueck)?' · frisch':''),QS,24,700,QX+QS/2,186,'center');
     if(it.gewicht)fit(it.gewicht+' g',QS,30,700,QX+QS/2,222,'center');
   }else{
@@ -643,6 +714,8 @@ function parseFree(t){
     const d=val.match(/^(?:(mhd|haltbar(?: bis)?|mind(?:estens|\.)? ?haltbar(?: bis)?|erlegt(?: am)?|eingefroren(?: am)?)\s*:?\s*)?(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/i);
     if(d){const k=(d[1]||'').toLowerCase(),iv=isoOf([0,d[2],d[3],d[4]]);if(/mhd|haltbar/.test(k))o.mhd=iv;else if(/erlegt/.test(k))o.erlegt=iv;else if(/eingefroren/.test(k))o.datum=iv;else dates.push(iv);return}
     if(/^(frisch|nicht eingefroren|frischware)$/i.test(lc)){o.frisch=true;return}
+    const wmm=val.match(/^(?:wildmarke|wildmarkennummer|wildmarken-nr\.?|wm)\s*:?\s*(.+)$/i);if(wmm){o.wm=wmm[1].trim();return}
+    const hkm=val.match(/^aufgebrochen\s*:?\s*(\d+(?:[.,]\d+)?)\s*kg$/i);if(hkm){o.hk=parseFloat(hkm[1].replace(',','.'));return}
     const g=val.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g)$/i);if(g){const n=parseFloat(g[1].replace(',','.'));o.gewicht=Math.round(g[2].toLowerCase()==='kg'?n*1000:n);return}
     const a=ART.find(x=>x.toLowerCase()===lc)||SYN[lc];if(a&&!o.art){o.art=a;return}
     const st=STK.find(x=>x.toLowerCase()===lc)||STKSYN[lc];if(st&&!o.stueck){o.stueck=st;return}
@@ -667,7 +740,7 @@ function handle(raw){
   if(it)return openDet(it);
   const p=t.split('|');
   if(/^WK-?\d/i.test(p[0])&&p.length>=3){const dd=v=>{const r=(v||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);return r?isoOf(r):''};
-    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),frisch:/frisch/i.test(p[4]||''),revier:p[5]||'',mhd:dd(p.slice(6).find(v=>/mhd/i.test(v))||''),erlegt:isProc(p[2])?'':dd(p.slice(6).find(v=>!/mhd/i.test(v))||'')},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
+    return openForm({nr:+m[1],art:p[1],stueck:p[2],gewicht:parseInt(p[3])||'',datum:dd(p[4])||today(),frisch:/frisch/i.test(p[4]||''),revier:p[5]||'',mhd:dd(p.slice(6).find(v=>/mhd/i.test(v))||''),erlegt:dd(p.slice(6).find(v=>/^\d{1,2}\./.test(v))||''),wm:((p.find(v=>/^wildmarke/i.test(v))||'').replace(/^wildmarke\s*:?\s*/i,'')),hk:num((p.find(v=>/aufgebrochen/i.test(v))||'').replace(/aufgebrochen/i,''))},'Etikett '+p[0]+' war noch nicht erfasst. Daten vom Etikett übernommen.')}
   if(/^\d{1,6}$/.test(t))return flash('Kein Paket mit der Nummer '+t+' gefunden.',1);
   const f=parseFree(t);f.code=t;
   openForm(f,f.art&&f.stueck?'Etikett erkannt. Kurz prüfen und speichern.':'Etikett gelesen, aber nicht alles erkannt. Bitte ergänzen und speichern.');
@@ -735,8 +808,28 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Neue Version der App ist da.',()=>location.reload(),'Neu laden')})});
   }).catch(()=>{});
 }
+/* Abschuesse */
+$('#aQ').oninput=e=>{af.q=e.target.value;render()};
+$('#aJahr').onchange=e=>{af.jahr=e.target.value;render()};
+$('#aArt').onchange=e=>{af.art=e.target.value;render()};
+$('#aRev').onchange=e=>{af.rev=e.target.value;render()};
+$('#aList').onclick=e=>{const b=e.target.closest('[data-ab]');if(b)openAb(b.dataset.ab)};
+function drawAb(){const a=abList().find(x=>x.k===abCur);if(!a){$('#dAb').close();return}
+  const inn=a.items.filter(x=>x.status!=='weg');
+  $('#abT').textContent=`${a.art} · Wildmarke ${a.wm}`;if(document.activeElement!==$('#abKi'))$('#abKi').value=a.hk?String(a.hk).replace('.',','):'';
+  $('#abS').textContent=`Erlegt am ${de(a.erlegt)}${a.revier?' · '+a.revier:''} · ${a.hk?kgH(a.hk)+' aufgebrochen · ':''}${a.items.length===1?'1 Teilstück':a.items.length+' Teilstücke'}, ${kg(a.items.reduce((s,x)=>s+(+x.gewicht||0),0))} · ${inn.length} im Bestand`;
+  const l=a.items.slice().sort((x,y)=>(x.status==='weg')-(y.status==='weg')||sortKey(x).localeCompare(sortKey(y)));
+  $('#abL').innerHTML=l.map(rowHtml).join('');$('#abDel').textContent='Abschuss löschen';delete $('#abDel').dataset.sure}
+function openAb(k){abCur=k;drawAb();if(!$('#dAb').open)$('#dAb').showModal()}
+$('#abL').onclick=e=>{const b=e.target.closest('.row');if(!b)return;const it=items.find(x=>x.k===b.dataset.k);if(it){$('#dAb').close();openDet(it)}};
+$('#abK').onsubmit=e=>{e.preventDefault();const v=num($('#abKi').value);items=items.map(x=>wmKey(x.wm)===abCur?{...x,hk:v}:x);save();$('#abKi').blur();render();toast(v?'Gewicht gespeichert: '+kgH(v):'Gewicht entfernt.')};
+$('#abDel').onclick=()=>{const b=$('#abDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}
+  const a=abList().find(x=>x.k===abCur);if(!a)return;const prev=a.items.map(x=>[x.k,x.wm]);
+  items=items.map(x=>wmKey(x.wm)===abCur?{...x,wm:''}:x);save();$('#dAb').close();render();
+  toast(`Abschuss Wildmarke ${a.wm} gelöscht.`,()=>{const m=new Map(prev);items=items.map(x=>m.has(x.k)?{...x,wm:m.get(x.k)}:x);save();render()})};
+
 /* Pages and menu */
-const PAGES={start:'',bestand:'Fleischbestand',historie:'Historie',hilfe:'Hilfe',einstellungen:'Einstellungen'};
+const PAGES={start:'',bestand:'Fleischbestand',abschuesse:'Abschüsse',historie:'Historie',hilfe:'Hilfe',einstellungen:'Einstellungen'};
 let page='start';
 const mOpen=o=>{$('#menu').hidden=!o;$('#mBtn').setAttribute('aria-expanded',o)};
 $('#mBtn').onclick=e=>{e.stopPropagation();const o=$('#menu').hidden;mOpen(o);if(o)$('#menu a[aria-current=page]')?.focus()};
