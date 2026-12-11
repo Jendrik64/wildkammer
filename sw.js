@@ -1,6 +1,6 @@
 // Wildkammer service worker: keeps the app usable offline.
 // Raise VERSION whenever a file changes so phones pick up the update.
-const VERSION = 'wk-v8';
+const VERSION = 'wk-v9';
 const FILES = [
   './',
   './index.html',
