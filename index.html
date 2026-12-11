@@ -372,6 +372,8 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
   <h2 id="fTitle" tabindex="-1" autofocus>Paket einlagern</h2>
   <p class="sub" id="fSub"></p>
   <div class="grid">
+    <label class="full">Wildmarkennummer<input id="iW" autocomplete="off" placeholder="z. B. 1"><small id="wHint">Freiwillig. Bei bekannter Nummer füllt die App Wildart, Revier und Erlegungsdatum aus.</small></label>
+    <label id="wK" hidden>Gewicht aufgebrochen in kg<input id="iK" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 14,5"><small>Gewicht des Stücks am Haken, ungefähr reicht</small></label>
     <label>Wildart<select id="iArt"></select></label>
     <label>Gewicht in g<input id="iG" type="number" inputmode="numeric" min="0" step="10" placeholder="1200"></label>
     <label class="full">Teilstück<input id="iSt" list="stl" placeholder="Keule" required></label>
@@ -380,8 +382,6 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
     <label id="wE">Erlegt am<input id="iE" type="date"></label>
     <label id="wM" hidden><span id="mLbl">Bei −18 °C mindestens haltbar bis</span><input id="iM" type="date"><small id="mHint">Leer lassen: 1 Jahr ab Einfrieren</small></label>
     <div class="fld"><label for="iD" id="dLbl">Eingefroren am</label><input id="iD" type="date" required><label class="ck"><input type="checkbox" id="iFr"> Frisch, nicht eingefroren</label></div>
-    <label>Wildmarkennummer<input id="iW" autocomplete="off" placeholder="z. B. 1"><small id="wHint">Ordnet das Paket einem Abschuss zu</small></label>
-    <label id="wK" hidden>Gewicht aufgebrochen in kg<input id="iK" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 14,5"><small>Gewicht des Stücks am Haken, ungefähr reicht</small></label>
     <label>Fach / Schublade<input id="iF" list="fl" placeholder="Fach 2"></label>
     <label class="full">Notiz<input id="iN" placeholder="z. B. Bock, ohne Knochen"></label>
   </div>
@@ -511,7 +511,7 @@ const rowHtml=x=>`<button class="row${x.status==='weg'?' out':''}" type="button"
 const wmKey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();
 function abList(){const m=new Map();items.forEach(x=>{const k=wmKey(x.wm);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
   return [...m.entries()].map(([k,l])=>{l.sort((a,b)=>String(a.k).localeCompare(String(b.k)));const f=l.find(x=>x.erlegt)||l[0];return {k,wm:f.wm,art:f.art,erlegt:f.erlegt||'',revier:(l.find(x=>x.revier)||{}).revier||'',hk:+(l.find(x=>+x.hk)||{}).hk||0,items:l}})}
-const abOf=(wm,exceptK)=>{const k=wmKey(wm);if(!k)return null;const l=items.filter(x=>wmKey(x.wm)===k&&x.k!==exceptK);if(!l.length)return null;const f=l.find(x=>x.erlegt)||l[0];return {wm:f.wm,art:f.art,erlegt:f.erlegt||'',n:l.length,hk:(l.find(x=>+x.hk)||{}).hk||0}};
+const abOf=(wm,exceptK)=>{const k=wmKey(wm);if(!k)return null;const l=items.filter(x=>wmKey(x.wm)===k&&x.k!==exceptK);if(!l.length)return null;const f=l.find(x=>x.erlegt)||l[0];return {wm:f.wm,art:f.art,erlegt:f.erlegt||'',revier:(l.find(x=>x.revier)||{}).revier||'',n:l.length,hk:(l.find(x=>+x.hk)||{}).hk||0}};
 const typOk=x=>!filt.typ||(filt.typ==='frisch'?!!x.frisch:filt.typ==='frost'?!x.frisch:isProc(x.stueck));
 function render(){
   const inn=items.filter(x=>x.status!=='weg');
@@ -578,9 +578,9 @@ $('#stChips').onclick=e=>{if(e.target.tagName==='BUTTON'){$('#iSt').value=e.targ
 $('#iSt').addEventListener('input',togProc);
 function wmHint(fill){const v=$('#iW').value.trim(),h=$('#wHint');h.classList.remove('bad');togProc();
   const a=v?abOf(v,cur&&cur.k):null;$('#wK').hidden=!v||!!a;
-  if(!v){h.textContent='Ordnet das Paket einem Abschuss zu';return}
+  if(!v){h.textContent='Freiwillig. Bei bekannter Nummer füllt die App Wildart, Revier und Erlegungsdatum aus.';return}
   if(!a){h.textContent='Neuer Abschuss, bitte Erlegungsdatum eintragen';return}
-  if(fill){fillArt(a.art);if(a.erlegt)$('#iE').value=a.erlegt}
+  if(fill){fillArt(a.art);if(a.erlegt)$('#iE').value=a.erlegt;if(a.revier&&!$('#iRs').value)fillRev(a.revier)}
   h.textContent=`Gehört zu: ${a.art}, erlegt ${de(a.erlegt)}, ${a.n===1?'1 Teilstück':a.n+' Teilstücke'}`}
 $('#iW').addEventListener('input',()=>wmHint(false));$('#iW').addEventListener('change',()=>wmHint(true));
 
