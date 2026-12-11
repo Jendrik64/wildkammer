@@ -404,7 +404,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:500}
 </div></dialog>
 
 <dialog id="dSale"><div class="dlg">
-  <h2>Verkaufsetikett</h2>
+  <h2 id="sT" tabindex="-1" autofocus>Verkaufsetikett</h2>
   <p class="sub" id="sSub"></p>
   <div class="grid">
     <label>Preis in €<input id="sP" inputmode="decimal" placeholder="12,50" autocomplete="off"></label>
@@ -685,7 +685,7 @@ function drawSale(it,price,gp,seller){
 }
 function redrawSale(){$('#sImg').src=drawSale(cur,num($('#sP').value),$('#sGp').checked,$('#sV').value).toDataURL('image/png')}
 async function openSale(it){cur=it;await fontReady();$('#sSub').textContent=`${it.art} · ${it.stueck}${it.gewicht?' · '+it.gewicht+' g':''} · ${codeOf(it)}`;
-  $('#sP').value=it.preis?String(it.preis).replace('.',','):'';$('#sV').value=lsGet(LSS)||'';$('#sMsg').textContent='';redrawSale();$('#dSale').showModal()}
+  $('#sP').value=it.preis?String(it.preis).replace('.',','):'';$('#sV').value=lsGet(LSS)||'';$('#sMsg').textContent='';redrawSale();$('#dSale').showModal();$('#sT').focus({preventScroll:true})}
 $('#sP').addEventListener('input',redrawSale);$('#sGp').addEventListener('change',redrawSale);
 $('#sV').addEventListener('input',()=>{lsSet(LSS,$('#sV').value);$('#setV').value=$('#sV').value;redrawSale()});
 $('#setV').addEventListener('input',()=>lsSet(LSS,$('#setV').value));
